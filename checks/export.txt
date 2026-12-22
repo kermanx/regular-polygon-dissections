@@ -1,0 +1,40 @@
+Build completed successfully (5502 jobs).
+Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+79 requested theorems present. Axioms: ['Classical.choice', 'Quot.sound', 'propext']
+Uncompressed SHA-256: cdfb55e791aff369d01df53f2b4ce17e002fa8a62adc2b3a087871c49915ca0c
+Checking with nanoda_bin
+PASS nanoda_bin
+Checking with leanchecker
+Lean default kernel accepts the solution
+PASS leanchecker
+Checking with leanchecker-paranoid
+Lean default kernel accepts the solution
+PASS leanchecker-paranoid
+Checking with lean4lean
+[anonymous]:thmDecl _private.Dissections.DecagonData.0.Dissections.Decagon.checked._proof_1_1: lean4lean took 5739
+[anonymous]:thmDecl _private.Dissections.DodecagonPathData.0.Dissections.DodecagonPath.checked._proof_1_1: lean4lean took 111821
+[anonymous]:thmDecl _private.Dissections.DodecagonPathComp.0.Dissections.DodecagonPath.blocks_checked._proof_1_1: lean4lean took 23283
+[anonymous]:thmDecl _private.Dissections.DodecagonData.0.Dissections.Dodecagon.checked._proof_1_1: lean4lean took 6235
+[anonymous]:thmDecl _private.Dissections.DodecagonPathWalk.0.Dissections.DodecagonPath.walk_connected._proof_1_1: lean4lean took 1254
+[anonymous]:thmDecl _private.Dissections.DodecagonPathWalk.0.Dissections.DodecagonPath.walk_perm._proof_1_1: lean4lean took 2988
+[anonymous]:thmDecl _private.Dissections.Cage.0.Dissections.DodecagonPath.Cage.cover._proof_1_1: lean4lean took 8636
+[anonymous]:thmDecl _private.Dissections.Family.0.Dissections.Dodecagon.Family.rest_noOverlaps._proof_1_1: lean4lean took 1003
+[anonymous]:thmDecl _private.Dissections.DecagonPathData.0.Dissections.DecagonPath.checked._proof_1_1: lean4lean took 60340
+[anonymous]:thmDecl _private.Dissections.PentagonData.0.Dissections.Pentagon.checked._proof_1_1: lean4lean took 14223
+[anonymous]:thmDecl _private.Dissections.PentagonWalk.0.Dissections.Pentagon.walk_perm._proof_1_1: lean4lean took 3842
+[anonymous]:thmDecl _private.Dissections.PentagonWalk.0.Dissections.Pentagon.walk_connected._proof_1_1: lean4lean took 1739
+[anonymous]:thmDecl _private.Dissections.DecagonPathRoutes.0.Dissections.DecagonPath.levels_ok._proof_1_1: lean4lean took 3792
+[anonymous]:thmDecl _private.Dissections.DecagonPathRoutes.0.Dissections.DecagonPath.levels_perm._proof_1_1: lean4lean took 9626
+[anonymous]:thmDecl _private.Dissections.PentagonComp.0.Dissections.Pentagon.blocks_checked._proof_1_1: lean4lean took 26663
+[anonymous]:thmDecl _private.Dissections.DodecagonPathRoutes.0.Dissections.DodecagonPath.levels_ok._proof_1_1: lean4lean took 1273
+[anonymous]:thmDecl _private.Dissections.DodecagonPathRoutes.0.Dissections.DodecagonPath.levels_perm._proof_1_1: lean4lean took 3000
+[anonymous]:thmDecl _private.Dissections.DecagonPathComp.0.Dissections.DecagonPath.blocks_checked._proof_1_1: lean4lean took 72315
+[anonymous]:thmDecl _private.Dissections.DecagonData.0.Dissections.Decagon.blocks_checked._proof_1_1: lean4lean took 1845
+[anonymous]:thmDecl _private.Dissections.PentagonRoutes.0.Dissections.Pentagon.levels_ok._proof_1_1: lean4lean took 1521
+[anonymous]:thmDecl _private.Dissections.PentagonRoutes.0.Dissections.Pentagon.levels_perm._proof_1_1: lean4lean took 2517
+[anonymous]:thmDecl _private.Dissections.DecagonPathWalk.0.Dissections.DecagonPath.walk_connected._proof_1_1: lean4lean took 4412
+[anonymous]:thmDecl _private.Dissections.DecagonPathWalk.0.Dissections.DecagonPath.walk_perm._proof_1_1: lean4lean took 10574
+[anonymous]:thmDecl _private.Dissections.Closed.0.Dissections.Decagon.closed_components._proof_1_3: lean4lean took 1587
+checked 39066 declarations
+PASS lean4lean
+All selected checkers accepted the same export.

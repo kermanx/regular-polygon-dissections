@@ -1,0 +1,12 @@
+Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+79 requested theorems present. Axioms: ['Classical.choice', 'Quot.sound', 'propext']
+Uncompressed SHA-256: cdfb55e791aff369d01df53f2b4ce17e002fa8a62adc2b3a087871c49915ca0c
+Checking with con-leche
+con-leche: 1 inductive blocks modelled in-process: Lean.Syntax (30 generated records, checked by the fold as declarations and not counted as records of the file)
+con-leche: accepted 39065 declarations (--verified)
+PASS con-leche
+Checking with con-ron
+con-ron: 1 inductive blocks modelled in-process: Lean.Syntax (30 generated records, checked by the fold as declarations and not counted as records of the file)
+con-ron: accepted 39065 declarations (--verified)
+PASS con-ron
+All selected checkers accepted the same export.

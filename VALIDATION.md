@@ -22,6 +22,17 @@ The [driver](tools/kernels.py) checks the axiom inventory and theorem names, the
 
 Run `python3 tools/kernels.py` to rebuild the export from source. Its uncompressed SHA-256 in this release is `cdfb55e791aff369d01df53f2b4ce17e002fa8a62adc2b3a087871c49915ca0c`.
 
+### Replay records
+
+All six checkers accepted the export. All 103 submodules passed individual replay.
+
+- [Clean build and fresh replay](checks/source.txt) · [Four-point proof](checks/example.txt) · [Exact distances](checks/square.txt)
+- [One process per submodule](checks/submodules.txt) · [Reproduction script](tools/replay_modules.sh)
+- [Offline export checks](checks/kernels.txt) with `con-leche` and `con-ron`
+- [New export from source](checks/export.txt) with the other four checkers. Both exports have the digest above.
+
+On macOS arm64, the optional batch command `lake env leanchecker --verbose Dissections` exited with status 139. The fresh replay passed. After `lake build`, `./tools/replay_modules.sh` checks all 103 submodules in separate processes.
+
 ## Geometry
 
 [`connected_dissections`](Dissections.lean) concerns closed regular polygons of circumradius one in the real plane. A single isometry moves the whole part, with reflections allowed. The copies cover the polygon exactly, have disjoint interiors and have equal positive area. A connection at one vertex counts for the closed set.
