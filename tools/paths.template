@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>共用顶点 · 路径连通的全等分割</title>
+<title>Path-connected dissections</title>
 <style>
 :root{--page:#faf9f5;--ink:#173638;--dim:#536969;--rule:#d5ded9;--soft:#e8eee9;--box:#fffefa;--teal:#105e5b;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
 *{box-sizing:border-box}
-body{background:var(--page);margin:0;color:var(--ink);font:15px/1.66 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--page);margin:0;color:var(--ink);font:15px/1.66 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,figure,dl,dd,p{margin:0}a{color:var(--teal);text-underline-offset:4px}
 button,input{font:inherit;accent-color:var(--teal);color:inherit}
 button{background:none;border:1px solid var(--rule);cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center;border-radius:8px;min-height:39px;padding:7px 14px;line-height:1.4}
@@ -71,26 +71,30 @@ main{display:flex;flex-direction:column;align-items:stretch;padding:20px 0 23px;
 @media(max-width:430px){nav button{padding:6px 8px;font-size:13px}.back{gap:4px;font-size:13px}.wrap{padding:0 14px}}
 @media(max-width:369px){.back{font-size:13px}nav button{padding:6px 5px;font-size:12px}.buttons button{font-size:12px;gap:4px}.options{gap:9px}#swatches{gap:5px}.tools{gap:4px}.tools input{width:72px}.tools button{padding:5px 6px}.row2{gap:7px}.row2 button,.row2 a{font-size:12px}}
 @media print{.tools,.bar,.options,.buttons,.row,.row2,#swatches,#status{display:none}#board{max-width:530px}main{display:block}.intro{text-align:center}}
+h1{font-family:Georgia,serif;font-weight:normal;letter-spacing:-.035em}
+.panel dt{line-height:1.25}.options label{white-space:nowrap}
+@media(max-width:460px){.bar{flex-wrap:wrap;gap:5px}nav button{padding:6px;font-size:12px}.back{font-size:12px}.back svg{width:15px}.buttons button{font-size:12px;padding:9px 6px}.options{font-size:12px}.panel dt{font-size:11.5px}}
+@media(max-width:359px){.bar{justify-content:center;padding:9px 0}.back{margin-right:8px}.buttons button svg{display:none}.options{gap:9px;font-size:11px}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header class="bar">
-<a class="back" href="demo.html"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3M10 3l-7 7 7 7"/></svg>全等分割</a>
-<nav aria-label="选择多边形"><button data-n="5">正五边形</button><button data-n="10">正十边形</button><button data-n="12">正十二边形</button></nav>
+<a class="back" href="demo.html#families" title="Compact dissections and dodecagon families"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M10 3l7 7-7 7"/></svg>Explore</a>
+<nav aria-label="Choose a polygon"><button data-n="5">Pentagon</button><button data-n="10">Decagon</button><button data-n="12">Dodecagon</button></nav>
 </header>
 <main>
 <figure>
 <svg id="board" viewBox="-1.06 -1.06 2.12 2.12" role="img" aria-labelledby="caption">
-<title id="caption">路径连通的正多边形全等分割</title>
+<title id="caption">A regular polygon in congruent, path-connected parts</title>
 <g id="parts"></g><path id="outer"/><path id="mesh"/><g id="tips"></g><path id="actor"/><path id="trail"/><path id="route"/><g id="marks"></g>
 </svg>
 <figcaption>
-<div class="tools"><button id="minus" aria-label="缩小">−</button><input id="zoom" type="range" min="1" max="8" step=".1" value="1" aria-label="放大倍数"><button id="plus" aria-label="放大">＋</button><button id="fit">复位视图</button></div>
+<div class="tools"><button id="minus" aria-label="Zoom out">−</button><input id="zoom" type="range" min="1" max="8" step=".1" value="1" aria-label="Zoom"><button id="plus" aria-label="Zoom in">＋</button><button id="fit">Fit</button></div>
 <div class="options">
-<label><input id="net" type="checkbox">三角剖分</label>
-<label><input id="pin" type="checkbox">共用顶点</label>
-<label><input id="separate" type="checkbox">分块着色</label>
+<label><input id="net" type="checkbox">Mesh</label>
+<label><input id="pin" type="checkbox">Shared vertices</label>
+<label><input id="separate" type="checkbox">Interiors</label>
 </div>
 </figcaption>
 </figure>
@@ -101,22 +105,22 @@ main{display:flex;flex-direction:column;align-items:stretch;padding:20px 0 23px;
 </section>
 <section class="panel">
 <dl>
-<div><dt>每份三角形</dt><dd id="faces"></dd></div>
-<div><dt>闭集连通块</dt><dd>1</dd></div>
-<div><dt>内部连通块</dt><dd id="components"></dd></div>
+<div><dt>Triangles per part</dt><dd id="faces"></dd></div>
+<div><dt>Closed components</dt><dd>1</dd></div>
+<div><dt>Interior components</dt><dd id="components"></dd></div>
 </dl>
-<div class="row"><strong id="label">选择一份</strong><button id="full" aria-pressed="true">显示全部</button></div>
-<div id="swatches" aria-label="各全等部分"></div>
+<div class="row"><strong id="label">Choose a part</strong><button id="full" aria-pressed="true">Show all</button></div>
+<div id="swatches" aria-label="Congruent parts"></div>
 <div class="buttons">
-<button id="example" class="primary"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="15" r="2"/><circle cx="16" cy="5" r="2"/><path d="M6 15h8L6 5h8"/></svg>示例路径</button>
-<button id="move"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7a7 7 0 1 1 0 7M4 2v5h5"/></svg><span id="movetext">全等变换</span></button>
-<button id="clear">清除路径</button>
+<button id="example" class="primary"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="15" r="2"/><circle cx="16" cy="5" r="2"/><path d="M6 15h8L6 5h8"/></svg>Trace a path</button>
+<button id="move"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7a7 7 0 1 1 0 7M4 2v5h5"/></svg><span id="movetext">Move part</span></button>
+<button id="clear">Clear</button>
 </div>
 <output id="status" aria-live="polite"></output>
-<div class="row2"><a id="source" href="Dissections/PentagonExtra.lean">查看 Lean 定理</a><button id="save">下载坐标证书 ↓</button></div>
+<div class="row2"><a id="source" target="_blank" rel="noopener noreferrer" href="Dissections/PentagonExtra.lean">Lean proof</a><button id="save">Certificate ↓</button></div>
 </section>
 </main>
-<footer><span>由整数坐标绘制，屏幕显示经过取整。</span><code id="theorem"></code></footer>
+<footer><span>Inspired by <a href="https://github.com/dtq1997/pentagon-in-four" target="_blank" rel="noopener noreferrer">dtq1997/pentagon-in-four</a></span><code id="theorem"></code></footer>
 </div>
 <script type="application/json" id="cases">__CASES__</script>
 <script>

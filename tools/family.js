@@ -112,7 +112,7 @@ function fillInk(make){
 for(let y=0;y<sizeN;y++)for(let x=0;x<sizeN;x++){
   const b=document.createElement('button');
   b.type='button';b.tabIndex=x+y===0?0:-1;
-  b.setAttribute('aria-label','第 '+(y+1)+' 行，第 '+(x+1)+' 列');
+  b.setAttribute('aria-label','Row '+(y+1)+', column '+(x+1));
   mark(b,paint[y][x]==='#');
   b.onkeydown=e=>{
     const step={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
@@ -169,13 +169,13 @@ function drawCubeReadout([u,v]){
   byId('innerValue').textContent=v.toFixed(2);
   byId('outerScale').setAttribute('aria-valuetext',u.toFixed(2));
   byId('innerScale').setAttribute('aria-valuetext',v.toFixed(2));
-  byId('refPoint').textContent='参照 ('+a.toFixed(2)+', '+b.toFixed(2)+')';
+  byId('refPoint').textContent='Reference ('+a.toFixed(2)+', '+b.toFixed(2)+')';
   byId('refDistance').textContent=d?d.toFixed(2)+' ε ≈ '+(optimal?
     (d*shapeUnit*1e6).toFixed(3)+' × 10⁻⁶':(d*unitLength/16).toFixed(6)):'0';
   mark(byId('freeAlign'),optimal);mark(byId('fixedAlign'),!optimal);
-  byId('distanceKind').textContent=optimal?'最小 Hausdorff 距离':'Hausdorff 距离';
-  byId('labU').textContent=optimal?'标记 1':'外层';
-  byId('labV').textContent=optimal?'标记 2':'内层';
+  byId('distanceKind').textContent=optimal?'Best-fit distance':'Hausdorff distance';
+  byId('labU').textContent=optimal?'Marker 1':'Outer';
+  byId('labV').textContent=optimal?'Marker 2':'Inner';
 }
 function familyDraw(){
   const cube=preset==='cube',many=preset==='bands', t=byId('scale').valueAsNumber/100;
@@ -194,9 +194,9 @@ function familyDraw(){
     magnify=marks?[reflect(diskCenter),[diskCenter[0]+20/(8192*3),diskCenter[1]]]:points;
   }
   mark(byId('twinView'),twins);
-  byId('paintCount').textContent='已涂 '+paint.flat().filter(x=>x==='#').length+' / 81 格';
-  byId('aLab').textContent=marks?'标记 1 的切口':'第 1 份移出';
-  byId('bLab').textContent=marks?'标记 2 的原图':'第 13 份移出';
+  byId('paintCount').textContent='Filled '+paint.flat().filter(x=>x==='#').length+' / 81';
+  byId('aLab').textContent=marks?'Marker 1 cut':'Cut from part 1';
+  byId('bLab').textContent=marks?'Marker 2 insert':'Cut from part 13';
   byId('sValue').textContent=t.toFixed(2);
   byId('diameter').textContent='≈ '+(unitLength*t).toFixed(6);
   byId('scale').setAttribute('aria-valuetext',t.toFixed(2));
@@ -242,13 +242,13 @@ function familyDraw(){
     });
   });
   byId('fNote').textContent=ink?
-    '图案可以有孔，也可以分成几块。改动一格，整份有四格的面积发生变化。所有图案都沿用相同的 16 个等距变换。':marks?
-    '放大图的虚线标出参照轮廓。ε = 1/294912。两份即使允许任意平移、旋转和翻面，最小距离仍等于两项改变量绝对值中的较大者。':cube?
-    '每份 12 个连通块，25 个三角形。滑杆以 ε = L/16 为单位。原型与参照的距离，恰好等于两项参数改变量的绝对值中较大的一个。':many?
+    'A single edit changes four cells of area in the prototype. Holes and disconnected patterns are allowed.':marks?
+    'The dashed outline marks the reference. Even after the best rigid alignment, the distance is the larger slider change times ε = 1/294912.':cube?
+    'Each part has 12 components and 25 triangles. The distance is the larger slider change times ε = L/16.':many?
     (scales.length?
-      '每份有 '+(10+scales.length)+' 个连通块，去掉边界后的分支数相同。每个指定直径恰好出现一次，其余直径均不小于阈值。每份可剖成 '+(17+4*scales.length)+' 个三角形。':
-      '空集对应基础构造。每份有 10 个连通块，所有直径均不小于阈值，可剖成 17 个三角形。'):
-    '放大图中，两处小三角形互换了颜色。每份有 11 个内部连通分支，可以剖成 21 个闭三角形。';
+      'Each part has '+(10+scales.length)+' components, as many interior components and '+(17+4*scales.length)+' triangles. Each requested diameter occurs once.':
+      'No extra cuts. Each part has 10 components and 17 triangles. All diameters are at least L/2.'):
+    'The small triangles exchange colors at A and B. Each part has 11 components, 11 interior components and 21 triangles.';
 }
 byId('fFocus').onclick=()=>{focusMode=focusMode===1?0:1;familyDraw()};
 byId('fSolo').onclick=()=>{focusMode=focusMode===2?0:2;familyDraw()};
@@ -262,11 +262,11 @@ byId('scale').oninput=familyDraw;
 function parseSizes(str){
   if(['∅','{}','[]'].includes(str.trim()))return [];
   const parts=str.trim().split(/[\s,，、;；]+/).filter(Boolean);
-  if(!parts.length)throw Error('请填写直径。空集请填 {}。');
+  if(!parts.length)throw Error('Enter diameters or {} for the empty set.');
   const vals=parts.map(v=>/^\+?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v)?Number(v):NaN);
-  if(vals.some(v=>!(v>0 && v<unitLength/2)))throw Error('请检查数值，应在 0 与约 0.0546949 之间。');
+  if(vals.some(v=>!(v>0 && v<unitLength/2)))throw Error('Use diameters strictly between 0 and L/2 ≈ 0.0546949.');
   const sizes=Array.from(new Set(vals)).sort((a,b)=>a-b);
-  if(sizes.some((v,i)=>v-(i===0?0:sizes[i-1])<1e-10))throw Error('这些数太小或太接近，超出图示精度。数学定理仍然适用。');
+  if(sizes.some((v,i)=>v-(i===0?0:sizes[i-1])<1e-10))throw Error('These values are too small or too close for the display precision.');
   return sizes;
 }
 byId('manyTools').onsubmit=event=>{
@@ -283,13 +283,14 @@ function view(n){
   if(f){
     stop();
     document.querySelectorAll('[data-n]').forEach(b=>mark(b,Number(b.dataset.n)===0));
-    document.title='正十二边形的无穷种十六等分 · 全等分割';
+    document.title='Dodecagon families · Dissections';
     familyDraw();
   }else start(n);
 }
 document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>view(Number(b.dataset.n)));
-if(location.hash==='#cube'){preset='cube';optimal=false}
-if(location.hash==='#align')preset='cube';
-if(location.hash==='#pattern')preset='pattern';
-if(location.hash==='#bands')preset='bands';
-view(location.hash==='#10'?10:location.hash==='#12'?12:0);
+const initial=document.body.dataset.exhibit||location.hash;
+if(initial==='#cube'){preset='cube';optimal=false}
+if(initial==='#align')preset='cube';
+if(initial==='#pattern')preset='pattern';
+if(initial==='#bands')preset='bands';
+view(initial==='#10'?10:initial==='#12'?12:0);

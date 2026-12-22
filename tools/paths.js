@@ -26,15 +26,15 @@ function status(s,active=false){
   el('clear').disabled=!from;
 }
 function note(){
-  if (el('separate').checked) return status('相接的内部连通块用不同颜色标出，远处可能重复用色。关闭此选项可恢复单色。');
-  if (el('pin').checked) return status('圆点标出不同内部连通块共用的三角形顶点。圆点只作标记，实际接触点没有宽度。');
-  status('点选同色的两个位置，或按“示例路径”试走一遍。放大后可拖动图形。');
+  if (el('separate').checked) return status('Touching interior components have different colors. Distant ones may share a color.');
+  if (el('pin').checked) return status('Dots mark shared vertices of distinct interior components. The contact itself is a single point.');
+  status('Select two points of one color or try “Trace a path”. Zoom in to pan.');
 }
 function stop(){
   cancelAnimationFrame(motion);motion=0;scene++;
   el('actor').removeAttribute('d');
   el('actor').removeAttribute('transform');
-  el('movetext').textContent='全等变换';showingMove=false;
+  el('movetext').textContent='Move part';showingMove=false;
 }
 function clearTrack(){
   stop();from=to=null;
@@ -92,7 +92,7 @@ function buildSwatches(){
   const box=el('swatches');box.replaceChildren();box.classList.toggle('four',d.colors.length===4);
   d.colors.forEach((color,i)=>{
     const b=document.createElement('button');b.type='button';b.textContent=number(i);
-    b.setAttribute('aria-label','第 '+(i+1)+' 份');b.style.setProperty('--c',color);
+    b.setAttribute('aria-label','Part '+(i+1));b.style.setProperty('--c',color);
     const channels=color.slice(1).match(/../g).map(p=>parseInt(p,16)/255);
     const L=channels.reduce((s,t,i)=>s+[.2126,.7152,.0722][i]*(t<=.04045?t/12.92:((t+.055)/1.055)**2.4),0);
     b.style.setProperty('--fg',L>.18?'#091d20':'#fff');
@@ -122,7 +122,7 @@ function draw(){
   });
   [...el('swatches').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===picked)));
   el('full').setAttribute('aria-pressed',String(picked===null));
-  el('label').textContent=picked===null?'选择一份':'第 '+number(k)+' 份';
+  el('label').textContent=picked===null?'Choose a part':'Part '+number(k);
 }
 function select(i){
   clearTrack();picked=i;
@@ -135,15 +135,16 @@ function init(n){
   d=cases[n];order=n;sample=0;nextTarget=1;
   coords=d.copies.map(set=>set.map(([x,y])=>[x,-y]));
   paths=coords.map(pts=>shape(pts,d.mesh));graph();buildSwatches();
-  const title={5:'正五边形，四份都能走通',10:'正十边形，八份都能走通',12:'正十二边形，十六份都能走通'};
+  const title={5:'Pentagon in four',10:'Decagon in eight',12:'Dodecagon in sixteen'};
+  document.title=title[n]+' · Dissections';
   const source={5:'PentagonExtra',10:'DecagonPath',12:'DodecagonPath'};
   const label={5:'pentagon',10:'decagon',12:'dodecagon'};
-  el('tag').textContent=number([5,10,12].indexOf(n))+'　/　PATH CONNECTED';
+  el('tag').textContent=number([5,10,12].indexOf(n))+' / PATH CONNECTED';
   el('headline').textContent=title[n];
-  el('explain').textContent='同色合为一份，可以沿边界穿过共用顶点。把边界去掉，每份的内部就分成 '+d.cert.groups.length+' 块。份内任意两点最多用 '+d.limit+' 段直线就能连起来。';
+  el('explain').textContent='Each color is one part. Join any two points in it with at most '+d.limit+' straight segments. A path may pass through a single shared vertex.';
   el('faces').textContent=d.mesh.length;el('components').textContent=d.cert.groups.length;
   el('theorem').textContent='Dissections.'+label[n]+'_connected';
-  el('source').href='Dissections/'+source[n]+'.lean';
+  el('source').href=(document.body.dataset.repo||'')+'Dissections/'+source[n]+'.lean';
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.n===n)));
   el('net').checked=false;
   el('caption').textContent=el('headline').textContent;
@@ -151,9 +152,13 @@ function init(n){
 }
 function visit(n){
   if(n===order)return;
-  location.hash=String(n);
+  location.hash=(document.body.dataset.prefix||'')+n;
 }
-function readLocation(){const n=Number(location.hash.slice(1));init(cases[n]?n:5);}
+function readLocation(){
+  if(window.openExhibit?.(location.hash))return;
+  const n=Number(location.hash.replace(/^#(?:path)?/,''));
+  init(cases[n]?n:5);
+}
 function trace(a,b){
   const prior=new Map([[a.i,null]]),list=[a.i];
   for(let z=0;z<list.length&&!prior.has(b.i);z++){
@@ -200,8 +205,8 @@ function renderTrack(active){
   flag(to,'B');
   if(active && length>1e-7)animate(Math.min(3500,900+370*length),setProgress);
   else setProgress(1);
-  status('第 '+number(from.k)+' 份 · 这条折线经过 '+t.steps+' 个三角形，连接 '+t.groups+
-    ' 个内部连通块。相邻线段在三角形的公共点接上。',true);
+  status('Part '+number(from.k)+' · '+t.steps+(t.steps===1?' triangle':' triangles')+' across '+t.groups+
+    (t.groups===1?' interior component.':' interior components.'),true);
 }
 function find(x,y){
   const check=i=>{
@@ -222,9 +227,9 @@ function choose(hit){
   if(!from||to||from.k!==hit.k){
     const changed=from&&!to&&from.k!==hit.k;
     select(hit.k);from=hit;renderTrack(false);
-    status((changed?'已换到第 '+number(hit.k)+' 份。':'起点 A 已选好。')+'请在同一份的另一处点选终点 B。',true);
+    status((changed?'Switched to part '+number(hit.k)+'. ':'Start A selected. ')+'Choose B in the same part.',true);
   }else{
-    if(distance(from.p,hit.p)<1e-5){status('请选择不同的终点 B。',true);return;}
+    if(distance(from.p,hit.p)<1e-5){status('Pick a different point for B.',true);return;}
     stop();to=hit;renderTrack(true);
   }
 }
@@ -239,7 +244,7 @@ function move(){
   const end=nextTarget;
   nextTarget=end%(paths.length-1)+1;
   select(null);setView(1,[0,0]);
-  showingMove=true;el('movetext').textContent='停止';
+  showingMove=true;el('movetext').textContent='Stop';
   const motion=d.cert.moves[end],r=Math.sqrt(d.cert.d);
   const sy=Math.sqrt((d.cert.h[0]+d.cert.h[1]*r)/d.cert.g);
   const decode=([a,b])=>(a+r*b)/d.cert.m;
@@ -250,15 +255,15 @@ function move(){
   const original=el('parts').children;
   for(let k=0;k<original.length;k++)original[k].setAttribute('fill',k===end?d.colors[k]:gray);
   original[end].setAttribute('fill-opacity','.55');
-  status('第 01 份整体移到第 '+number(end)+' 份。'+(motion.flip?'翻面过程用侧视投影表示。':'画面中的所有小块同步旋转、平移。'),true);
+  status('Part 01 moves onto part '+number(end)+'. '+(motion.flip?'The flip is shown in projection.':'All triangles move together.'),true);
   animate(2250,p=>{
     const v=Math.min(1,1.28*p),w=(1-Math.cos(v*Math.PI))/2;
     const flip=det===1?1:Math.cos(w*Math.PI);
     actor.setAttribute('transform','translate('+t.map(x=>x*w).join(' ')+') rotate('+(rad*180/Math.PI*w)+') scale(1 '+flip+')');
   },()=>{
-    showingMove=false;el('movetext').textContent='全等变换';actor.removeAttribute('d');
+    showingMove=false;el('movetext').textContent='Move part';actor.removeAttribute('d');
     picked=end;draw();
-    status('第 01 份恰好与第 '+number(end)+' 份重合。选择另一种颜色，可以查看对应的全等变换。',true);
+    status('Part 01 matches part '+number(end)+' exactly. Choose another color and press Move part.',true);
   });
 }
 function setView(value,mid){
@@ -269,7 +274,7 @@ function setView(value,mid){
   board.setAttribute('viewBox',[center[0]-edge,center[1]-edge,2*edge,2*edge].join(' '));
   board.style.touchAction=zoom>1?'none':'manipulation';
   board.style.cursor=zoom>1?'grab':'crosshair';
-  el('zoom').value=zoom;el('zoom').setAttribute('aria-valuetext',zoom.toFixed(1)+' 倍');
+  el('zoom').value=zoom;el('zoom').setAttribute('aria-valuetext',zoom.toFixed(1)+'×');
   el('minus').disabled=zoom<=1;el('plus').disabled=zoom>=8;
   draw();renderTrack(false);
 }
