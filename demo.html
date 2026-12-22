@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>全等分割 · 正多边形</title>
+<style>
+:root{--paper:#faf9f5;--ink:#183539;--dim:#526768;--rule:#d9ded8;--accent:#14665f;--quiet:#edf1eb;--fill:#e0e4df;--panel:#fffefa;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:"SF Mono","Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);margin:0;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit;accent-color:var(--accent)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:transparent;cursor:pointer;border:1px solid var(--rule);border-radius:7px;min-height:41px;padding:7px 14px;line-height:1.25;font-weight:500}
+button:disabled{opacity:.43;cursor:default}
+button:hover:enabled{background-color:var(--quiet)}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #0d8f91;outline-offset:3px}
+button svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,h3,p,figure,figcaption,dl,dd{margin:0}
+strong{font-weight:600} a{color:var(--accent);text-underline-offset:3px}
+.wrap{max-width:1330px;margin:0 auto;padding:0 clamp(20px,4.6vw,72px)}
+.bar{display:flex;align-items:center;justify-content:space-between;min-height:83px;border-bottom:1px solid var(--rule);gap:18px;flex-wrap:wrap}
+.brand{font-size:17px;font-weight:600;letter-spacing:.075em;display:flex;align-items:center;gap:12px}
+.brand svg{width:32px;height:32px}
+.tabs{display:flex;background:#e9ede8;padding:4px;border-radius:10px;gap:2px;font-size:14px}
+.tabs button{border:0;min-height:34px;padding:7px 19px;color:var(--dim)}
+.tabs button[aria-pressed=true]{color:var(--ink);background:var(--panel);box-shadow:0 1px 3px #203c321d;font-weight:600}
+.main{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(335px,.95fr);align-items:center;gap:clamp(22px,5vw,80px);padding:clamp(24px,3.7vw,55px) 0 34px}
+figure{min-width:0;text-align:center}
+#board{display:block;margin:auto;width:100%;max-width:min(680px,76vh);height:auto;overflow:visible;touch-action:manipulation}
+#art path{cursor:pointer;transition:opacity .15s ease;stroke:var(--paper);stroke-width:.0022;stroke-linejoin:round}
+#art.inspect path:not(.chosen){fill:var(--fill)}
+#art.inspect .chosen{fill:var(--panel);stroke:var(--paper)}
+#art path:hover{opacity:.72}
+#motion,#mesh,#guide{pointer-events:none;stroke-linejoin:round}
+#motion{stroke:var(--ink);stroke-width:.0029}
+#guide{fill:none;stroke:var(--ink);stroke-opacity:.7;stroke-width:.003;stroke-dasharray:.010 .009}
+#mesh{fill:none;stroke:var(--ink);stroke-width:.0025;stroke-opacity:.65}
+figcaption{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px 24px;color:var(--dim);font-size:13px;margin:13px auto 0}
+label{cursor:pointer;display:flex;align-items:center;gap:7px;min-height:34px}
+input[type=checkbox]{width:16px;height:16px;margin:0}
+.lead{font-weight:600;line-height:1.32;font-size:clamp(24px,2.65vw,37px);letter-spacing:-.025em}
+.intro{font-size:15px;max-width:30em;color:var(--dim);margin:12px 0 22px}
+.metric{display:flex;align-items:center;gap:clamp(18px,2.7vw,53px);padding:16px 0 19px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:20px;font-variant-numeric:tabular-nums}
+.metric dt{color:var(--dim);font-size:13px}
+.metric dd{font-size:27px;line-height:1.23;font-weight:550;letter-spacing:-.03em;margin:3px 0}
+.metric dd small{font-size:14px;font-weight:400;padding-left:4px}
+.select{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.select strong{font-size:15px}
+.reset{color:var(--accent);font-size:13px;min-height:30px;padding:4px 9px;border-color:transparent}
+.reset[aria-pressed=true]{background:var(--quiet);border-color:#cad9d4}
+#colors{display:grid;gap:7px;grid-template-columns:repeat(8,minmax(0,1fr))}
+#colors button{font-variant-numeric:tabular-nums;font-family:var(--mono);padding:0;min-height:38px;background:var(--part);border:1px solid #19363a10;border-radius:6px;font-size:13px;font-weight:600}
+#colors button:hover,#colors button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--paper),0 0 0 4px var(--ink)}
+.actions{display:flex;gap:9px;margin:18px 0}
+.actions button{font-size:14px}
+.btnPlay{background:var(--accent);border-color:var(--accent);color:#fff;flex:1;min-height:46px}
+.btnPlay:enabled:hover{background:#0d544f}
+.action{padding:7px 13px}
+.info{padding:14px 16px;background:var(--quiet);border-radius:8px;min-height:115px}
+.info h2{display:flex;align-items:center;font-size:14px;gap:9px;font-weight:600;line-height:1.55}
+#dot{background:var(--accent);width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.info p{font-size:14px;color:var(--dim);margin-top:6px;line-height:1.75}
+.info .formula{font-family:var(--mono);letter-spacing:-.015em;font-size:13px;line-height:1.5;margin-top:5px;overflow-wrap:anywhere;color:var(--ink)}
+#proof{border-top:1px solid var(--rule);padding-bottom:12px}
+details{border-bottom:1px solid var(--rule);padding:0}
+summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 0;font-size:16px;font-weight:550;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';font:400 22px var(--sans);color:var(--dim)}
+details[open] summary::after{content:'−'}
+.detail-body{padding:0 0 26px;color:var(--dim)}
+.detail-body p{max-width:65em;margin-bottom:10px}
+.detail-body strong{color:var(--ink)}
+.key{font-family:var(--mono);display:inline-block;overflow-wrap:anywhere;font-size:13px;color:var(--ink)}
+.formrow{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.tablewrap{overflow:auto;border-radius:8px;background:var(--panel);border:1px solid var(--rule)}
+table{border-spacing:0;border-collapse:collapse;text-align:left;font:14px/1.65 var(--mono);width:100%;color:var(--ink)}
+td,th{font-weight:400;padding:8px 17px;white-space:nowrap}
+th{background:var(--quiet);font-family:var(--sans);font-weight:550}
+td{border-top:1px solid #e7ebe6}
+tbody tr:first-child td{border-top:1px solid #b7c8c0}
+tbody:hover{background:#f4f6f3}
+.foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--dim);padding:18px 0 36px}
+.check{display:inline-flex;align-items:center;gap:7px}
+.check svg{width:16px;height:16px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linejoin:round}
+@media(max-width:910px){.wrap{padding:0 24px}.main{gap:24px;grid-template-columns:minmax(0,1.16fr) minmax(304px,1fr)}.metric{gap:16px}.intro{font-size:14px}.metric dd{font-size:23px}#colors{gap:6px}.actions button{padding:8px 9px}}
+@media(max-width:740px){.wrap{padding:0 18px}.bar{min-height:68px;gap:8px}.brand{font-size:15px;gap:8px}.brand svg{width:25px;height:25px}.tabs button{padding:6px 12px;font-size:13px}.main{display:flex;flex-direction:column;padding:20px 0 22px;gap:0;align-items:stretch}.controls{display:contents}.lead{order:1;text-align:center;font-size:24px}.intro{order:2;margin:6px auto 12px;text-align:center;max-width:29em;font-size:14px}figure{order:3}#board{max-width:min(450px,57vh)}figcaption{margin-top:5px;gap:5px 22px}.metric{order:7;justify-content:space-around;margin:17px 0 0;border-bottom:none;padding-bottom:0}.metric dd{font-size:22px}.select{order:4;margin:10px 0 8px}#colors{order:5}.actions{order:6;margin:13px 0 0}.info{order:8;margin-top:16px;min-height:0}#colors button{min-height:38px}.action{min-width:50px}td,th{padding:8px 12px}}
+@media(max-width:365px){.actions{gap:5px}.actions button{padding:7px 6px;gap:3px;font-size:13px;white-space:nowrap}.actions button svg{width:15px}.bar{justify-content:center;padding:12px 0}.brand{display:none}.metric{gap:9px}.metric dt{font-size:12px}#colors{gap:5px}.tabs{width:100%}.tabs button{flex:1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.tabs,.actions,.select,#colors,figcaption{display:none}.main{display:block}.info{margin-top:15px}.lead{margin-top:24px}.metric{margin-bottom:10px}#board{max-width:13cm}.foot{padding:0}.wrap{padding:0}.bar{min-height:52px}}
+.to-path{color:var(--accent);display:inline-flex;align-items:center;justify-content:center;line-height:1.4;padding:6px 14px;text-underline-offset:3px;text-decoration:none;border-radius:8px}
+.to-path:hover{background:var(--panel)}
+@media(max-width:740px){.to-path{font-size:13px;padding:6px 9px}.bar{padding:10px 0;justify-content:center}.tabs{max-width:100%}.tabs button{padding:7px 10px;white-space:nowrap}}
+@media(max-width:533px){.bar{padding:10px 0}.brand{display:none}.tabs{width:100%}.tabs button,.tabs a{flex:auto;padding:7px 4px;font-size:13px;white-space:nowrap}}
+@media(max-width:365px){.tabs button,.tabs a{font-size:12px;padding:6px 3px}}
+[hidden]{display:none!important}
+.familyPanel{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(366px,1fr);align-items:center;gap:clamp(24px,4vw,54px);padding:clamp(23px,3vw,44px) 0 30px}
+#familyBoard{display:block;width:100%;height:auto;margin:auto;max-width:min(710px,76vh)}
+.familyPlate figcaption{gap:6px;margin-top:8px}
+.familyPlate button{padding:6px 11px;font-size:13px;min-height:36px}
+.familyPlate button[aria-pressed=true],.modes button[aria-pressed=true]{color:var(--accent);font-weight:550;background:#e1efe9;border-color:#8eb9b2}
+.fControls{min-width:0}
+.fIntro .lead{font-size:clamp(22px,2.3vw,34px)}
+.fIntro .intro{margin:8px 0 20px}
+.modes{display:flex;gap:7px;margin-bottom:16px}
+.modes button{flex:1;font-size:14px;padding:7px 9px}
+.fRead,.fTicks,.fEntry{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.fRead,.fTicks,#manyTools{font-size:14px}
+.fRead output{font-family:var(--mono);color:var(--accent);font-size:17px;font-variant-numeric:tabular-nums}
+.fRead label{min-height:26px}.fRead.measure{padding-top:6px}
+.fTicks,#hint,#errors{font-family:var(--mono);font-size:12px;color:var(--dim);line-height:1.55}
+#scale{width:100%;display:block;cursor:pointer;padding:0;margin:0;height:26px}
+#sizes{min-width:0;flex:1;min-height:41px;border-radius:6px;border:1px solid var(--rule);padding:6px 11px;background:var(--panel);font:15px var(--mono)}
+.fEntry button{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+#hint{margin-top:5px}
+#errors{color:#a33120;font-family:var(--sans);font-weight:550}
+.zoomGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px;align-items:center}
+.zoomGrid svg{aspect-ratio:1.55;width:100%;height:auto;background:var(--quiet);display:block;border-radius:8px;overflow:hidden}
+.zoomGrid figcaption{margin-top:5px;gap:7px;font-size:13px;align-items:center}
+.zoomGrid b{font:600 13px var(--mono);color:var(--ink)}
+.swatch{width:10px;height:10px;display:inline-block;border-radius:2px;background:var(--part)}
+#fNote{color:var(--dim);font-size:14px;line-height:1.65;margin-top:13px}
+#fNote strong{font-weight:600;color:var(--ink)}
+.foldout{border-top:1px solid var(--rule)}
+.partners{display:flex;gap:8px 18px;flex-wrap:wrap;padding:3px 0 15px}
+.partners>span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-variant-numeric:tabular-nums}
+@media(max-width:950px){.familyPanel{grid-template-columns:minmax(0,1fr) minmax(312px,1fr);gap:24px}.zoomGrid{gap:8px}.modes button{font-size:13px}}
+@media(max-width:740px){.familyPanel{display:flex;align-items:stretch;flex-direction:column;gap:0;padding-top:17px}.fIntro{order:1;text-align:center}.fIntro .intro{font-size:14px;margin:6px auto 10px}.familyPlate{order:2}.fControls{display:contents}.modes{order:3;margin:14px 0 10px}#oneTools,#manyTools,#cubeTools{order:4}.zoomGrid{order:5;margin-top:12px}#fNote{order:6;margin-top:10px}#familyBoard{max-width:min(430px,51vh)}.brand{display:none}.bar{justify-content:center;min-height:64px}.tabs{flex:1}.tabs button{flex:auto;padding:7px 5px;font-size:13px}#sizes{font-size:16px}.familyPlate button{min-height:38px}.zoomGrid figcaption{font-size:12px;gap:4px}.fRead label{min-height:20px}.fRead.measure{padding-top:2px}}
+@media(max-width:365px){.tabs button{white-space:nowrap;font-size:12px}.fIntro .lead{font-size:20px}.modes button{font-size:12px;padding:7px 3px}.familyPlate button{padding:6px 8px;font-size:12px}.fEntry{gap:5px}}
+
+.cubeRow{display:grid;grid-template-columns:auto minmax(0,1fr) 4.1ch;align-items:center;gap:12px;font-size:14px}
+.cubeRow label{gap:0;min-height:32px}.cubeRow i{padding-left:7px}
+.cubeRow input{width:100%;min-width:0;margin:0;height:28px;cursor:pointer}
+.cubeRow output,.cubeDistance output{color:var(--accent);font:15px var(--mono);text-align:right;white-space:nowrap}
+.cubeDistance,.refRow{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;align-items:center;font-size:14px}
+.refRow{font-size:13px;color:var(--dim);margin:6px 0 9px;line-height:1.4;font-variant-numeric:tabular-nums}
+#refHere{font-size:13px;min-height:31px;padding:5px 9px}
+@media(max-width:380px){.refRow,#refHere{font-size:12px}.cubeDistance,.cubeDistance output{font-size:13px}#refHere{padding:5px 6px}}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.modes button{white-space:nowrap;padding-inline:3px}
+.comparison{display:flex;gap:15px;margin-bottom:10px;align-items:center}
+.comparison button{border:none;border-radius:0;padding:0 2px 4px;min-height:32px;font-size:13px;color:var(--dim);border-bottom:2px solid transparent}
+.comparison button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);font-weight:600}
+.stampBox{display:grid;grid-template-columns:minmax(155px,1.1fr) minmax(142px,1fr);align-items:center;gap:clamp(10px,1.5vw,24px)}
+#pixels{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));border:1px solid #cdd8d7;background:#cdd8d7;gap:1px;touch-action:none;user-select:none;aspect-ratio:1/1;width:100%;max-width:219px;border-radius:5px;overflow:hidden}
+#pixels button{background:var(--panel);border:none;min-height:0;min-width:0;padding:0;border-radius:0;cursor:crosshair;line-height:1}
+#pixels button[aria-pressed=true]{background:#156d81}
+#pixels button:focus-visible{outline:2px solid #fe9d44;outline-offset:-2px}
+@media(hover:hover){#pixels button:hover{box-shadow:inset 0 0 0 2px #da8c41}}
+.stampSide p,.stampSide output{font-size:13px;color:var(--dim);display:block;line-height:1.55}
+.stampSide output{color:var(--accent);font-variant-numeric:tabular-nums}
+.stampActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0}
+.stampActions button{min-height:31px;font-size:13px;padding:5px 2px;line-height:1.1}
+#twinView[aria-pressed=true]{background:#e1efe9;color:var(--accent);border-color:#8eb9b2}
+#saveInk{color:var(--accent)}
+@media(max-width:950px){.stampSide p,.stampSide output,.stampActions button{font-size:12px}}
+@media(max-width:740px){#stampTools{order:4}.stampBox{grid-template-columns:minmax(128px,1.22fr) minmax(137px,1fr)}#pixels{justify-self:center}.stampActions{margin:5px 0}.comparison{margin-bottom:4px}}
+@media(max-width:360px){.stampBox{grid-template-columns:minmax(126px,1fr) minmax(120px,1fr);gap:8px}.stampActions button{font-size:11px}.stampSide p,.stampSide output{line-height:1.35}.modes{gap:4px}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="bar">
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#156d81" d="M18 0 33.59 9 18 18 2.41 9Z"/><path fill="#ce6440" d="M33.59 9 33.59 27 18 36 18 18Z"/><path fill="#dab553" d="M18 18 18 36 2.41 27 2.41 9Z"/></svg>全等分割</div>
+<nav class="tabs" aria-label="几何构造"><button type="button" data-n="10">正十边形</button><button type="button" data-n="12">正十二边形</button><button type="button" data-n="0">可调构造</button><a class="to-path" href="connected.html">连通版 ↗</a></nav>
+</header>
+<main>
+<section id="family" hidden aria-label="可调的十六等分">
+  <div class="familyPanel">
+    <figure class="familyPlate">
+      <svg id="familyBoard" viewBox="-1.07 -1.12 2.14 2.17" role="img" aria-labelledby="ftitle">
+        <title id="ftitle">可调分割。图中圈出第 1 份和第 13 份交换的两个位置。</title>
+        <g id="familyArt"></g><g id="smallArt" pointer-events="none"></g>
+        <g id="pointers" aria-hidden="true"></g>
+      </svg>
+      <figcaption>
+        <button id="fFocus" type="button" aria-pressed="false">只看第 1、13 份</button>
+        <button id="fSolo" type="button" aria-pressed="false">只看第 1 份</button>
+      </figcaption>
+    </figure>
+    <section class="fControls">
+      <div class="fIntro">
+        <h1 class="lead">正十二边形的无穷种十六等分</h1>
+        <p class="intro">每个颜色是一份。固定 16 个等距变换，改变局部的切法，就能得到彼此不全等的原型。</p>
+      </div>
+      <div class="modes" role="group" aria-label="变化方式">
+        <button type="button" id="oneCut" aria-pressed="true">三角形</button>
+        <button type="button" id="manyCuts" aria-pressed="false">指定直径</button>
+        <button type="button" id="cubeCut" aria-pressed="false">距离</button>
+        <button type="button" id="stampCut" aria-pressed="false">画图案</button>
+      </div>
+      <div id="oneTools">
+        <div class="fRead"><label for="scale">边长比例 <i>t</i></label><output id="sValue" for="scale">0.40</output></div>
+        <input id="scale" type="range" min="1" max="50" step="1" value="40">
+        <div class="fTicks" aria-hidden="true"><span>0.01</span><span>0.50</span></div>
+        <div class="fRead measure"><span>最小连通块直径</span><output id="diameter" for="scale"></output></div>
+      </div>
+      <form id="manyTools" hidden>
+        <label for="sizes">小连通块直径，用逗号或空格分隔</label>
+        <div class="fEntry"><input id="sizes" type="text" autocorrect="off" spellcheck="false" value="0.015, 0.032, 0.048" aria-describedby="hint errors"><button type="submit">应用</button></div>
+        <p id="hint">0 &lt; 直径 &lt; (2 − √3) / (2√6) ≈ 0.0546949。空集填 {}。</p>
+        <p id="errors" role="alert"></p>
+      </form>
+      <section id="stampTools" hidden aria-label="编辑九乘九图案">
+        <div class="stampBox">
+          <div id="pixels" role="group" aria-label="九乘九图案。用方向键移动，按空格切换"></div>
+          <div class="stampSide">
+            <p>点击或拖动画格子，在 B 处看原图，在 A 处看配对的切口。</p>
+            <div class="stampActions">
+              <button type="button" id="heart">心形</button><button type="button" id="ring">方环</button>
+              <button type="button" id="dotGrid">对角</button><button type="button" id="clearInk">清空</button>
+            </div>
+            <div class="stampActions">
+              <button type="button" id="twinView" aria-pressed="false">看镜像对</button><button type="button" id="saveInk">导出图案</button>
+            </div>
+            <output id="paintCount"></output>
+          </div>
+        </div>
+      </section>
+      <section id="cubeTools" hidden aria-label="独立调节两个参数">
+        <div class="comparison"><button id="freeAlign" type="button" aria-pressed="true">最佳对齐</button>
+          <button id="fixedAlign" type="button" aria-pressed="false">固定坐标</button></div>
+        <div class="cubeRow"><label for="outerScale"><span id="labU">标记 1</span> <i>u</i>₁ / ε</label><input id="outerScale" type="range" min="0" max="100" value="80"><output id="outerValue" for="outerScale"></output></div>
+        <div class="cubeRow"><label for="innerScale"><span id="labV">标记 2</span> <i>u</i>₂ / ε</label><input id="innerScale" type="range" min="0" max="100" value="30"><output id="innerValue" for="innerScale"></output></div>
+        <div class="refRow"><span id="refPoint"></span><button id="refHere" type="button">用当前值作参照</button></div>
+        <div class="cubeDistance"><span id="distanceKind">最小 Hausdorff 距离</span><output for="innerScale outerScale" id="refDistance"></output></div>
+      </section>
+      <div class="zoomGrid">
+        <figure><svg id="zoomA" role="img" aria-label="A 处放大图" viewBox="-0.06 -0.05 0.12 0.10"></svg>
+          <figcaption><b>A</b><span class="swatch s1"></span><span id="aLab">第 1 份移出</span></figcaption></figure>
+        <figure><svg id="zoomB" role="img" aria-label="B 处放大图" viewBox="-0.06 -0.05 0.12 0.10"></svg>
+          <figcaption><b>B</b><span class="swatch s13"></span><span id="bLab">第 13 份移出</span></figcaption></figure>
+      </div>
+      <p id="fNote" aria-live="polite"></p>
+    </section>
+  </div>
+  <section class="foldout" aria-label="连续族的数学说明">
+    <details open><summary>为什么所有颜色始终全等</summary>
+      <div class="detail-body">
+        <p>从固定的十六等分起步。把第 1 份里靠近 A 的一块，沿过圆心、与横轴成 105° 的直线反射到 B 附近。把这个改过的原型放到原来的 16 个位置。每一处新放入的图形都恰好填上另一份刚切出的区域。</p>
+        <p>每一对都在交换同样大小的图形。八对颜色的编号如下。</p>
+        <div class="partners" id="pairList"></div>
+        <p>切掉两个相似三角形之间的带状区域也能做同样的交换。按直径从小到大排列，最小的直径对应一个实心等边三角形，其余直径对应梯形带。“指定直径”模式下，每条带的内边长取当前直径和前一个直径的平均值，外边长取当前直径。这样各块之间都有正间隙。</p>
+      </div>
+    </details>
+    <details><summary>为什么不同参数的原型不全等</summary>
+      <div class="detail-body">
+        <p>外接圆半径取 1。用于切割的等边三角形边长为 L = (2 − √3) / √6。以顶点 C 为中心，缩小至边长 tL。对每个实数 0 &lt; t ≤ 1/2，反射后的小三角形都与原型的其余部分分离，形成直径为 tL 的最小连通块。等距变换保持连通性和直径，所以不同的 t 不可能给出全等的原型。</p>
+        <p>指定多个直径时，每一条带的直径正好是它的外边长。给定 (0, L/2) 内任意 m 个不同实数，能让每份中小于 L/2 的连通块直径恰好是这些数，每个只出现一次。每份有 10 + m 个连通块，可剖成 17 + 4m 个三角形，内部也恰有 10 + m 个连通分支。</p>
+        <p>这里的直径针对闭集的连通块。三角形模式下，Lean 还单独验证了每一份的内部恰有 11 个连通分支，以及整个原型随参数连续变化。界面只显示有限精度的数，定理对所有满足条件的实数成立。</p>
+        <p class="key">Dissections.dodecagon_continuum<br>Dissections.dodecagon_exact<br>Dissections.dodecagon_every_count<br>Dissections.dodecagon_recoverable</p>
+      </div>
+    </details>
+    <details><summary>自己画的图案为什么也能放进去</summary>
+      <div class="detail-body">
+        <p>第 1 份里有一个半径为 L/12 的固定圆盘。无论放入什么多边形图案，都可以让第 1 份和这个闭圆盘的交集恰好是原图。图案可以有孔，能由很多块构成，也可以留空。其他 15 份中的对应圆盘会一起旋转或翻面。</p>
+        <p>八个放置保持小三角形的两个底角顺序，另外八个会对调。给图案加一个镜像副本便消除了这个差异。“看镜像对”能同时看到两个副本。整个原型有三个由距离唯一决定的定位点，所以即使任意平移、旋转或翻面，不同的图案仍对应不全等的原型。</p>
+        <p>画板把一个边长为 1/80 的正方形分为 9 × 9 格。改变一格，原型的一对切口和一对移入的图形都变了，共改变 4 格的面积。这个四倍关系对任意两个允许的图案都成立。点击“导出图案”可保存文本，随后用 <span class="key">python3 tools/pattern.py --mask pattern.txt</span> 生成并检查确切的三角形坐标。</p>
+        <p class="key">Dissections.dodecagon_window<br>Dissections.dodecagon_arbitrary_pattern</p>
+      </div>
+    </details>
+    <details><summary>为什么最佳对齐也不能缩短距离</summary>
+      <div class="detail-body">
+        <p>Hausdorff 距离是让两组图形中的每个点都能在另一组中找到对应点所需的最小容差。这里允许先对整份作任意平移、旋转或镜像，再取距离的最小值。</p>
+        <p>在 B 处的小圆盘内放两枚菱形，滑杆控制两枚菱形的半径。放大图分别以两枚菱形为中心，各自使用固定的放大倍率。虚线是参照值对应的轮廓。滑杆单位 ε = 1/294912，半径分别为 ε + u₁ 和 4ε + u₂。</p>
+        <p>每个标记四周都有足够大的空隙。两份若能贴得比 ε 更近，各菱形只能和同一编号的菱形相配。比较每枚菱形的两个最远端点，所得下界等于半径的改变量。原坐标系下，菱形和切口的位移恰好能满足这个界限。</p>
+        <p>此法适用于任意维数 n，取 ε = 1 / (32768(n + 1)²)。给定 n 点度量空间，按相同比例缩放每个点到全体点的距离向量。在所有刚体变换中取最小值，仍精确恢复原来的每一对距离乘同一个比例。</p>
+        <p class="key">Dissections.dodecagon_shape_cubes<br>Dissections.dodecagon_shape_metric</p>
+      </div>
+    </details>
+    <details><summary>固定坐标下如何用更少的三角形表示距离</summary>
+      <div class="detail-body">
+        <p>取 ε = L/16 ≈ 0.006837。滑杆表示各参数除以 ε 后的数值。外层带的内外边长分别为 4ε 和 5ε + u₁，内层三角形的边长为 ε + u₂。两层分别形成连通块，大小范围互不重叠。</p>
+        <p>对比两个原型，先固定坐标系。Hausdorff 距离是使两者每一点都能在对方找到相距至多这个数的点所需的最小半径。它正好等于两个参数改变量绝对值中的较大者。点“用当前值作参照”，再拖动任一滑杆试试。</p>
+        <p>上界来自切口端点的位移。要看下界，选改变量较大的那层，看较长外边的一个端点到反射后顶点的距离。它比另一原型同一层的任何点都至少远了这个改变量。其他层与这一点至少相距 ε。</p>
+        <p>任意正整数 n 都能用同样的方法实现 n 维参数立方体，边长为 L/(8n)。给任意有限度量空间的每个点列出它到所有点的距离，再整体缩放进立方体，就能用一组互不全等的原型按比例复现所有两两距离。</p>
+        <p class="key">Dissections.dodecagon_isometric_cubes<br>Dissections.dodecagon_finite_metric</p>
+      </div>
+    </details>
+    <details><summary>精确作图方法</summary>
+      <div class="detail-body">
+        <p>使用“正十二边形”页的第 1 份原型。四元组 (a, b, c, d) 表示点 ((a+b√3)/24, (c+d√3)/24)。</p>
+        <p class="key">C = (−6, −6, −18, 18)<br>B₀ = (−12, −4, 0, 8)<br>D = (6, −14, −6, 10)</p>
+        <p>设 T(t) 为 C、C + t(B₀ − C)、C + t(D − C) 三点的闭凸包。单个模式切出 T(t)。多个模式先切出最小的三角形，再按上面给出的边长切出梯形带。保留所有接缝的边界。把切下的图形关于 105° 轴反射，再应用正十二边形固定构造的 16 个等距变换。</p>
+        <p>工程中的 <span class="key">tools/family.py</span> 可以为有理数边长比例生成精确样例。</p>
+      </div>
+    </details>
+  </section>
+</section>
+
+<div id="fixedView">
+<section class="main">
+<figure>
+<svg id="board" viewBox="-1.045 -1.045 2.09 2.09" role="img" aria-labelledby="desc"><title id="desc">正多边形的全等分割</title>
+<g id="art"></g><path id="guide"></path><path id="motion"></path><path id="mesh"></path></svg>
+<figcaption>
+<label><input type="checkbox" id="showMesh">三角剖分</label>
+<label><input type="checkbox" id="showGuide">原型轮廓</label>
+</figcaption>
+</figure>
+<section class="controls" aria-label="全等变换">
+<h1 class="lead" id="headline"></h1>
+<p class="intro">同色的所有小块合起来算一份。点选颜色，观察整份图形如何移动到另一个位置。</p>
+<dl class="metric">
+<div><dt>全等份数</dt><dd id="quantity"></dd></div>
+<div><dt>每份内部连通分支</dt><dd id="count"></dd></div>
+<div><dt>每份三角形</dt><dd id="triangles"></dd></div>
+</dl>
+<div class="select"><strong>选择一份</strong><button id="reset" class="reset" type="button" aria-pressed="true">显示全部</button></div>
+<div id="colors" role="group" aria-label="按编号选择一份"></div>
+<div class="actions">
+<button type="button" class="action" id="prev" aria-label="上一份"><svg viewBox="0 0 24 24"><path d="M15 5 8 12 15 19"/></svg>上一份</button>
+<button type="button" class="btnPlay" id="play"><svg viewBox="0 0 24 24"><path id="playIcon" d="M6 4 19 12 6 20Z"/></svg><span>播放移动</span></button>
+<button type="button" class="action" id="next" aria-label="下一份">下一份<svg viewBox="0 0 24 24"><path d="M9 5 16 12 9 19"/></svg></button>
+</div>
+<section class="info" aria-live="polite" aria-atomic="true"><h2><span id="dot"></span><span id="name"></span></h2><p id="explain"></p><p id="formula" class="formula"></p></section>
+</section>
+</section>
+<section id="proof" aria-label="构造与证明">
+<details id="how"><summary>如何从一份生成整幅图</summary><div class="detail-body">
+<p id="method"></p><p id="method2"></p>
+<p>播放时，镜像变换用整份图形在三维空间翻面的正投影表示。中间帧只演示移动过程。所有到达的位置都来自证书中的刚体变换。</p>
+</div></details>
+<details id="coords"><summary>原型的精确坐标</summary>
+<div class="detail-body">
+<div class="formrow"><div><p id="coordRule"></p><p>第 1 份为原型。每行给出一个闭三角形的三个顶点，同一分支内的三角形通过公共边相连。</p></div>
+<button type="button" id="download">保存坐标和证书</button></div>
+<div class="tablewrap"><table><thead><tr><th>分支</th><th>三角形</th><th>顶点 A</th><th>顶点 B</th><th>顶点 C</th></tr></thead></table></div>
+</div></details>
+<details id="lean"><summary>Lean 验证了什么</summary><div class="detail-body">
+<p><strong>目标形状</strong>　所有顶点都是单位圆上的等角分点。Lean 证明它们相互不同，恰好是凸包的全部极点，所有边等长。</p>
+<p><strong>整体全等</strong>　每一份都由原型经过一次欧氏平面等距变换得到。同一次变换作用在这一份的所有小块上。Lean 逐项核对了上面的旋转、平移和反射公式。</p>
+<p><strong>拼接完整</strong>　相反方向的公共边相互抵消。对长边与短边相接的地方，证书给出共线分点。通过射线计数与闭集性质，证明合并后恰好覆盖目标，包含边界，任意两份的拓扑内部互不相交。</p>
+<p><strong>面积</strong>　由边界面积为零和刚体变换保面积，进一步证明每一份的面积都正且有限，在两种分割里分别占整体的 1/8 和 1/16。</p>
+<p><strong>连通分支</strong>　共用整条边的相邻三角形能通过边中点连接。不同分支之间若有点接触，证明会检查该点也落在另一份上，因此不属于原型内部。按闭集计数，正十边形每份有 9 个连通块，正十二边形每份有 10 个。去掉边界后，两者分别有 24 和 10 个连通分支。</p>
+<p>可以在随附工程中运行 <span class="key">lake build</span> 和 <span class="key">lake env lean Audit.lean</span> 查看定理与依赖公理。</p>
+<p class="key" id="theorem"></p>
+</div></details>
+</section>
+</div>
+</main>
+<footer class="foot"><span class="check"><svg viewBox="0 0 20 20"><path d="M10 1 18 5 18 13 10 19 2 13 2 5Z"/><path d="M6 10 9 13 14.5 7"/></svg>Lean 4.36.0　·　精确坐标证书</span><span>参照问题　<a href="https://github.com/dtq1997/pentagon-in-four" target="_blank" rel="noopener noreferrer">正五边形的四等分 ↗</a></span></footer>
+</div>
+<script type="application/json" id="certificates">{"10":{"cert":{"n":10,"k":8,"d":5,"den":16,"m":8,"g":8,"h":[5,-1],"vertices":[[128,0,0,0],[32,32,128,0],[-32,32,64,64],[32,-32,64,64],[-32,-32,128,0],[-128,0,0,0],[-32,-32,-128,0],[32,-32,-64,-64],[-32,32,-64,-64],[32,32,-128,0]],"outline":{"bot":7,"top":2,"right":[8,9,0,1],"left":[6,5,4,3]},"moves":[{"matrix":[[8,0],[0,0],[0,0],[8,0]],"offset":[0,0,0,0],"flip":false},{"matrix":[[2,2],[-5,1],[8,0],[2,2]],"offset":[-16,16,32,32],"flip":false},{"matrix":[[-8,0],[0,0],[0,0],[-8,0]],"offset":[0,0,0,0],"flip":false},{"matrix":[[-2,-2],[5,-1],[-8,0],[-2,-2]],"offset":[16,-16,-32,-32],"flip":false},{"matrix":[[8,0],[0,0],[0,0],[-8,0]],"offset":[0,0,0,0],"flip":true},{"matrix":[[2,2],[-5,1],[-8,0],[-2,-2]],"offset":[-16,16,-32,-32],"flip":true},{"matrix":[[-8,0],[0,0],[0,0],[8,0]],"offset":[0,0,0,0],"flip":true},{"matrix":[[-2,-2],[5,-1],[8,0],[2,2]],"offset":[16,-16,32,32],"flip":true}],"prototype":[[[0,0,-16,0],[0,0,-8,-8],[4,0,-12,-4]],[[2,2,-8,0],[14,-2,-8,0],[8,0,0,0]],[[0,4,-20,4],[14,-2,-8,0],[2,2,-8,0]],[[-2,-2,0,8],[6,-6,4,4],[10,-6,0,8]],[[-6,-2,4,4],[6,-6,4,4],[-2,-2,0,8]],[[-6,-2,4,4],[-4,-4,-8,8],[-4,-4,0,0]],[[-10,-2,-8,0],[4,-8,-20,4],[-4,-4,8,-8]],[[-10,-2,-8,0],[-4,-4,8,-8],[-4,-4,0,0]],[[-2,2,-12,4],[12,-4,0,0],[0,0,0,0]],[[-2,2,-12,4],[9,-3,-4,0],[4,0,4,-4]],[[-2,2,-12,4],[4,0,4,-4],[12,-4,0,0]],[[-14,2,-8,0],[-6,-2,-4,-4],[0,-4,-20,4]],[[-22,6,-4,-4],[0,-4,-20,4],[-6,-2,-4,-4]],[[-22,6,-4,-4],[-2,-2,-8,0],[0,-4,-20,4]],[[-10,2,4,4],[-6,2,8,0],[2,-2,4,4]],[[4,0,-12,-4],[16,-4,-12,-4],[8,0,-16,0]],[[-12,4,0,0],[-4,0,-4,4],[4,-4,0,0]],[[-16,4,-12,-4],[-2,-2,-24,0],[-4,0,-12,-4]],[[2,-2,-4,-4],[4,-4,-16,0],[10,-6,0,-8]],[[-4,4,-8,-8],[2,2,-24,0],[4,0,-12,-4]],[[-6,2,0,8],[2,-2,4,4],[0,0,16,0]],[[-4,4,-8,8],[1,1,0,4],[4,0,-4,4]],[[0,0,-4,-4],[0,0,8,-8],[2,-2,-4,-4]],[[-2,-2,-8,0],[6,-6,-4,-4],[1,-3,-12,0]],[[-2,2,4,4],[0,0,16,0],[0,0,4,4]],[[-8,0,0,0],[2,-4,2,-2],[4,-4,0,0]],[[-6,2,8,0],[-1,-1,0,4],[-4,0,-4,4]],[[-6,6,-4,-4],[22,-6,-4,-4],[2,2,-8,0]],[[-18,2,-4,-4],[-6,-2,-4,-4],[4,-8,-20,4]],[[-6,2,-8,0],[0,0,8,-8],[0,0,-24,8]],[[-8,4,-4,4],[2,0,-2,2],[-2,2,12,-4]]],"groups":[1,2,2,1,2,3,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"joins":[[[-144,48,-64,0],[96,-64,32,-32],[-64,0,0,0]],[[96,-64,32,-32],[16,-32,16,-16],[-64,0,0,0]],[[-128,0,0,0],[-16,-48,96,-32],[-32,-32,128,0]],[[-16,-48,96,-32],[-80,-16,64,0],[-32,-32,128,0]],[[-80,-16,64,0],[32,-64,160,-32],[-32,-32,128,0]],[[32,-64,160,-32],[-144,16,32,32],[-32,-32,128,0]],[[-80,16,32,32],[-32,0,160,-32],[-48,16,64,0]],[[-80,16,32,32],[8,-24,96,0],[-16,-16,64,0]],[[-80,48,0,64],[-32,32,128,0],[-48,48,32,32]],[[-80,48,0,64],[8,8,64,32],[-16,16,32,32]],[[-64,0,0,0],[16,-32,-16,16],[-144,48,64,0]],[[16,-32,-16,16],[96,-64,-32,32],[-144,48,64,0]],[[-64,0,0,0],[-112,16,64,0],[-48,-16,32,32]],[[-64,0,128,0],[-16,-16,0,64],[-32,0,96,32]],[[-64,0,128,0],[-128,32,96,32],[-16,-16,192,0]],[[-48,-16,-32,-32],[-112,16,-64,0],[-64,0,0,0]],[[-48,-16,-32,-32],[16,-48,-64,0],[-32,-32,0,0]],[[-48,-16,-32,-32],[-64,0,-128,0],[-16,-16,0,-64]],[[-48,-16,32,32],[-176,48,32,32],[48,-48,32,32]],[[-48,16,-64,0],[-32,0,-160,32],[-80,16,-32,-32]],[[-48,16,-64,0],[-8,-8,0,-32],[32,-32,64,-64]],[[-48,16,0,-64],[80,-48,0,-64],[-16,-16,0,-64]],[[-48,16,64,0],[-72,24,32,0],[16,-16,96,-32]],[[-48,48,-32,-32],[-32,32,-128,0],[-80,48,0,-64]],[[-48,48,32,32],[176,-48,32,32],[48,16,32,32]],[[-32,-32,-128,0],[-144,16,-32,-32],[-128,0,0,0]],[[-144,16,-32,-32],[32,-64,-160,32],[-128,0,0,0]],[[32,-64,-160,32],[-80,-16,-64,0],[-128,0,0,0]],[[-80,-16,-64,0],[-16,-48,-96,32],[-128,0,0,0]],[[-32,-32,0,0],[16,-48,64,0],[-48,-16,32,32]],[[-32,-32,128,0],[0,-32,96,32],[32,-32,64,64]],[[0,-32,96,32],[-16,-16,192,0],[32,-32,64,64]],[[-32,0,-160,32],[32,-32,64,-64],[-16,-16,-64,0]],[[-32,0,-96,-32],[-16,-16,0,-64],[-64,0,-128,0]],[[-32,0,-96,-32],[-16,0,-80,-48],[0,0,-64,-64]],[[-32,0,32,-32],[-144,48,-64,0],[32,-32,64,-64]],[[-32,0,96,32],[-48,16,0,64],[0,0,128,0]],[[-32,32,-64,-64],[96,-32,-64,-64],[32,-32,-64,-64]],[[96,-32,-64,-64],[0,0,-64,-64],[32,-32,-64,-64]],[[0,0,-64,-64],[-96,32,-64,-64],[32,-32,-64,-64]],[[-32,32,64,-64],[144,-48,-64,0],[32,0,32,-32]],[[-32,32,64,-64],[8,8,0,-32],[48,-16,-64,0]],[[-32,32,64,64],[16,16,192,0],[32,32,128,0]],[[16,16,192,0],[0,32,96,32],[32,32,128,0]],[[-16,-16,-192,0],[-128,32,-96,-32],[-64,0,-128,0]],[[-16,-16,-64,0],[8,-24,-96,0],[-80,16,-32,-32]],[[-16,-16,0,64],[-64,0,128,0],[-48,-16,32,32]],[[-16,-16,0,64],[80,-48,0,64],[-48,16,0,64]],[[-16,-16,64,0],[32,-32,-64,64],[-32,0,160,-32]],[[-16,16,-32,-32],[8,8,-64,-32],[-80,48,0,-64]],[[-16,16,96,-32],[16,0,-16,16],[0,0,0,0]],[[-16,16,96,-32],[72,-24,32,0],[48,-16,64,0]],[[0,0,-128,0],[-48,16,0,-64],[-32,0,-96,-32]],[[0,0,-64,-64],[16,0,-80,-48],[32,0,-96,-32]],[[0,0,0,0],[16,0,16,-16],[-16,16,-96,32]],[[0,0,0,0],[-16,0,-16,16],[16,-16,96,-32]],[[0,0,64,64],[-16,0,80,48],[-32,0,96,32]],[[0,0,128,0],[48,-16,0,64],[32,0,96,32]],[[16,-16,-96,32],[-72,24,-32,0],[-48,16,-64,0]],[[16,-16,-96,32],[-16,0,16,-16],[0,0,0,0]],[[16,-16,32,32],[-8,-8,64,32],[80,-48,0,64]],[[16,16,-64,0],[-32,32,64,-64],[32,0,-160,32]],[[16,16,0,-64],[-80,48,0,-64],[48,-16,0,-64]],[[16,16,0,-64],[64,0,-128,0],[48,16,-32,-32]],[[16,16,64,0],[-8,24,96,0],[80,-16,32,32]],[[16,16,192,0],[128,-32,96,32],[64,0,128,0]],[[32,-32,-64,-64],[-16,-16,-192,0],[-32,-32,-128,0]],[[-16,-16,-192,0],[0,-32,-96,-32],[-32,-32,-128,0]],[[32,-32,-64,64],[-8,-8,0,32],[-48,16,64,0]],[[32,-32,-64,64],[-144,48,64,0],[-32,0,-32,32]],[[32,-32,64,64],[-96,32,64,64],[-32,32,64,64]],[[-96,32,64,64],[0,0,64,64],[-32,32,64,64]],[[0,0,64,64],[96,-32,64,64],[-32,32,64,64]],[[32,0,-96,-32],[48,-16,0,-64],[0,0,-128,0]],[[32,0,-32,32],[144,-48,64,0],[-32,32,-64,64]],[[32,0,96,32],[16,0,80,48],[0,0,64,64]],[[32,0,96,32],[16,16,0,64],[64,0,128,0]],[[32,0,160,-32],[-32,32,-64,64],[16,16,64,0]],[[32,32,-128,0],[0,32,-96,-32],[-32,32,-64,-64]],[[0,32,-96,-32],[16,16,-192,0],[-32,32,-64,-64]],[[32,32,0,0],[-16,48,-64,0],[48,16,-32,-32]],[[32,32,128,0],[144,-16,32,32],[128,0,0,0]],[[144,-16,32,32],[-32,64,160,-32],[128,0,0,0]],[[-32,64,160,-32],[80,16,64,0],[128,0,0,0]],[[80,16,64,0],[16,48,96,-32],[128,0,0,0]],[[48,-48,-32,-32],[-176,48,-32,-32],[-48,-16,-32,-32]],[[48,-48,32,32],[32,-32,128,0],[80,-48,0,64]],[[48,-16,-64,0],[72,-24,-32,0],[-16,16,-96,32]],[[48,-16,0,64],[-80,48,0,64],[16,16,0,64]],[[48,-16,64,0],[8,8,0,32],[-32,32,-64,64]],[[48,-16,64,0],[32,0,160,-32],[80,-16,32,32]],[[48,16,-32,-32],[176,-48,-32,-32],[-48,48,-32,-32]],[[48,16,32,32],[64,0,128,0],[16,16,0,64]],[[48,16,32,32],[-16,48,64,0],[32,32,0,0]],[[48,16,32,32],[112,-16,64,0],[64,0,0,0]],[[64,0,-128,0],[128,-32,-96,-32],[16,16,-192,0]],[[64,0,-128,0],[16,16,0,-64],[32,0,-96,-32]],[[64,0,0,0],[112,-16,-64,0],[48,16,-32,-32]],[[64,0,0,0],[-16,32,16,-16],[144,-48,-64,0]],[[-16,32,16,-16],[-96,64,32,-32],[144,-48,-64,0]],[[80,-48,0,-64],[-8,-8,-64,-32],[16,-16,-32,-32]],[[80,-48,0,-64],[32,-32,-128,0],[48,-48,-32,-32]],[[80,-16,-32,-32],[-8,24,-96,0],[16,16,-64,0]],[[80,-16,-32,-32],[32,0,-160,32],[48,-16,-64,0]],[[128,0,0,0],[16,48,-96,32],[32,32,-128,0]],[[16,48,-96,32],[80,16,-64,0],[32,32,-128,0]],[[80,16,-64,0],[-32,64,-160,32],[32,32,-128,0]],[[-32,64,-160,32],[144,-16,-32,-32],[32,32,-128,0]],[[144,-48,64,0],[-96,64,-32,32],[64,0,0,0]],[[-96,64,-32,32],[-16,32,-16,16],[64,0,0,0]]]},"file":"Decagon.json","colors":["#166C80","#F19B52","#905990","#79B6A1","#E25949","#7298C8","#EFC252","#293F60"],"rings":[[[0,0,-16,0],[0,0,-8,-8],[4,0,-12,-4]],[[0,4,-20,4],[14,-2,-8,0],[8,0,0,0],[2,2,-8,0]],[[-6,-2,4,4],[6,-6,4,4],[10,-6,0,8],[-2,-2,0,8]],[[-6,-2,4,4],[-4,-4,-8,8],[-4,-4,0,0]],[[-10,-2,-8,0],[4,-8,-20,4],[-4,-4,8,-8],[-4,-4,0,0]],[[-2,2,-12,4],[9,-3,-4,0],[4,0,4,-4],[12,-4,0,0],[0,0,0,0]],[[-22,6,-4,-4],[-2,-2,-8,0],[0,-4,-20,4],[-14,2,-8,0],[-6,-2,-4,-4]],[[-10,2,4,4],[-6,2,8,0],[2,-2,4,4]],[[4,0,-12,-4],[16,-4,-12,-4],[8,0,-16,0]],[[-12,4,0,0],[-4,0,-4,4],[4,-4,0,0]],[[-16,4,-12,-4],[-2,-2,-24,0],[-4,0,-12,-4]],[[2,-2,-4,-4],[4,-4,-16,0],[10,-6,0,-8]],[[-4,4,-8,-8],[2,2,-24,0],[4,0,-12,-4]],[[-6,2,0,8],[2,-2,4,4],[0,0,16,0]],[[-4,4,-8,8],[1,1,0,4],[4,0,-4,4]],[[0,0,-4,-4],[0,0,8,-8],[2,-2,-4,-4]],[[-2,-2,-8,0],[6,-6,-4,-4],[1,-3,-12,0]],[[-2,2,4,4],[0,0,16,0],[0,0,4,4]],[[-8,0,0,0],[2,-4,2,-2],[4,-4,0,0]],[[-6,2,8,0],[-1,-1,0,4],[-4,0,-4,4]],[[-6,6,-4,-4],[22,-6,-4,-4],[2,2,-8,0]],[[-18,2,-4,-4],[-6,-2,-4,-4],[4,-8,-20,4]],[[-6,2,-8,0],[0,0,8,-8],[0,0,-24,8]],[[-8,4,-4,4],[2,0,-2,2],[-2,2,12,-4]]],"mesh":"M 0.00000000000,0.58778525229 L 0.00000000000,0.95105651630 L 0.25000000000,0.76942088429 Z M 0.40450849719,0.29389262615 L 0.59549150281,0.29389262615 L 0.50000000000,-0.00000000000 Z M 0.55901699437,0.40614962029 L 0.59549150281,0.29389262615 L 0.40450849719,0.29389262615 Z M -0.40450849719,-0.65716389015 L -0.46352549156,-0.47552825815 L -0.21352549156,-0.65716389015 Z M -0.65450849719,-0.47552825815 L -0.46352549156,-0.47552825815 L -0.40450849719,-0.65716389015 Z M -0.65450849719,-0.47552825815 L -0.80901699437,-0.36327126400 L -0.80901699437,-0.00000000000 Z M -0.90450849719,0.29389262615 L -0.86803398875,0.40614962029 L -0.80901699437,0.36327126400 Z M -0.90450849719,0.29389262615 L -0.80901699437,0.36327126400 L -0.80901699437,-0.00000000000 Z M 0.15450849719,0.11225699414 L 0.19098300563,-0.00000000000 L 0.00000000000,-0.00000000000 Z M 0.15450849719,0.11225699414 L 0.14323725422,0.14694631307 L 0.25000000000,0.18163563200 Z M 0.15450849719,0.11225699414 L 0.25000000000,0.18163563200 L 0.19098300563,-0.00000000000 Z M -0.59549150281,0.29389262615 L -0.65450849719,0.47552825815 L -0.55901699437,0.40614962029 Z M -0.53647450844,0.47552825815 L -0.55901699437,0.40614962029 L -0.65450849719,0.47552825815 Z M -0.53647450844,0.47552825815 L -0.40450849719,0.29389262615 L -0.55901699437,0.40614962029 Z M -0.34549150281,-0.47552825815 L -0.09549150281,-0.29389262615 L -0.15450849719,-0.47552825815 Z M 0.25000000000,0.76942088429 L 0.44098300563,0.76942088429 L 0.50000000000,0.58778525229 Z M -0.19098300563,-0.00000000000 L -0.25000000000,-0.18163563200 L -0.30901699437,-0.00000000000 Z M -0.44098300563,0.76942088429 L -0.40450849719,0.88167787844 L -0.25000000000,0.76942088429 Z M -0.15450849719,0.47552825815 L -0.30901699437,0.58778525229 L -0.21352549156,0.65716389015 Z M 0.30901699437,0.95105651630 L 0.40450849719,0.88167787844 L 0.25000000000,0.76942088429 Z M -0.09549150281,-0.65716389015 L -0.15450849719,-0.47552825815 L 0.00000000000,-0.58778525229 Z M 0.30901699437,-0.36327126400 L 0.20225424859,-0.32858194507 L 0.25000000000,-0.18163563200 Z M 0.00000000000,0.47552825815 L 0.00000000000,0.36327126400 L -0.15450849719,0.47552825815 Z M -0.40450849719,0.29389262615 L -0.46352549156,0.47552825815 L -0.35676274578,0.44083893922 Z M 0.15450849719,-0.47552825815 L 0.00000000000,-0.58778525229 L 0.00000000000,-0.47552825815 Z M -0.50000000000,-0.00000000000 L -0.43401699437,0.09081781600 L -0.30901699437,-0.00000000000 Z M -0.09549150281,-0.29389262615 L -0.20225424859,-0.32858194507 L -0.25000000000,-0.18163563200 Z M 0.46352549156,0.47552825815 L 0.53647450844,0.47552825815 L 0.40450849719,0.29389262615 Z M -0.84549150281,0.47552825815 L -0.65450849719,0.47552825815 L -0.86803398875,0.40614962029 Z M -0.09549150281,0.29389262615 L 0.00000000000,0.36327126400 L 0.00000000000,0.22451398829 Z M 0.05901699437,-0.18163563200 L 0.12500000000,-0.09081781600 L 0.15450849719,-0.11225699414 Z M 0.50000000000,-0.00000000000 L 0.71352549156,0.29389262615 L 0.80901699437,-0.00000000000 Z M 0.65450849719,-0.47552825815 L 0.80901699437,-0.58778525229 L 0.55901699437,-0.76942088429 Z M 0.84549150281,-0.47552825815 L 0.80901699437,-0.58778525229 L 0.65450849719,-0.47552825815 Z M -0.55901699437,-0.76942088429 L -0.50000000000,-0.58778525229 L -0.40450849719,-0.88167787844 Z M -0.65450849719,-0.47552825815 L -0.50000000000,-0.58778525229 L -0.55901699437,-0.76942088429 Z M -0.65450849719,-0.47552825815 L -0.71352549156,-0.29389262615 L -0.50000000000,-0.00000000000 Z M -0.40450849719,0.29389262615 L -0.30901699437,0.36327126400 L -0.28647450844,0.29389262615 Z M -0.40450849719,0.29389262615 L -0.28647450844,0.29389262615 L -0.50000000000,-0.00000000000 Z M 0.34549150281,-0.47552825815 L 0.30901699437,-0.58778525229 L 0.15450849719,-0.47552825815 Z M 0.34549150281,-0.47552825815 L 0.35676274578,-0.44083893922 L 0.46352549156,-0.47552825815 Z M 0.34549150281,-0.47552825815 L 0.46352549156,-0.47552825815 L 0.30901699437,-0.58778525229 Z M -0.15450849719,0.11225699414 L -0.09549150281,0.29389262615 L -0.05901699437,0.18163563200 Z M 0.00000000000,0.22451398829 L -0.05901699437,0.18163563200 L -0.09549150281,0.29389262615 Z M 0.00000000000,0.22451398829 L 0.00000000000,-0.00000000000 L -0.05901699437,0.18163563200 Z M -0.40450849719,-0.65716389015 L -0.09549150281,-0.65716389015 L -0.25000000000,-0.76942088429 Z M 0.80901699437,-0.00000000000 L 0.96352549156,-0.11225699414 L 0.90450849719,-0.29389262615 Z M 0.00000000000,-0.36327126400 L -0.15450849719,-0.47552825815 L -0.09549150281,-0.29389262615 Z M 0.25000000000,0.40614962029 L 0.34549150281,0.47552825815 L 0.40450849719,0.29389262615 Z M 0.30901699437,-0.00000000000 L 0.25000000000,0.18163563200 L 0.36803398875,0.18163563200 Z M 0.96352549156,0.11225699414 L 1.00000000000,-0.00000000000 L 0.80901699437,-0.00000000000 Z M -0.30901699437,-0.95105651630 L -0.25000000000,-0.76942088429 L -0.19098300563,-0.95105651630 Z M 0.19098300563,-0.95105651630 L 0.12500000000,-0.86023870029 L 0.25000000000,-0.76942088429 Z M 0.43401699437,-0.09081781600 L 0.36803398875,-0.18163563200 L 0.30901699437,-0.00000000000 Z M 0.00000000000,-0.00000000000 L 0.05901699437,0.18163563200 L 0.12500000000,0.09081781600 Z M 0.00000000000,-0.95105651630 L -0.19098300563,-0.95105651630 L -0.12500000000,-0.86023870029 Z M -0.25000000000,-0.18163563200 L -0.14323725422,-0.14694631307 L -0.09549150281,-0.29389262615 Z M -0.09549150281,-0.65716389015 L -0.20225424859,-0.62247457122 L -0.15450849719,-0.47552825815 Z M 0.80901699437,-0.36327126400 L 0.86803398875,-0.40614962029 L 0.65450849719,-0.47552825815 Z M -0.25000000000,0.40614962029 L -0.09549150281,0.29389262615 L -0.30901699437,0.36327126400 Z M 0.25000000000,-0.18163563200 L 0.36803398875,-0.18163563200 L 0.28647450844,-0.29389262615 Z M 0.09549150281,-0.65716389015 L 0.20225424859,-0.62247457122 L 0.21352549156,-0.65716389015 Z M 0.00000000000,-0.58778525229 L 0.00000000000,-0.95105651630 L -0.25000000000,-0.76942088429 Z M -0.40450849719,-0.29389262615 L -0.59549150281,-0.29389262615 L -0.50000000000,-0.00000000000 Z M -0.55901699437,-0.40614962029 L -0.59549150281,-0.29389262615 L -0.40450849719,-0.29389262615 Z M 0.40450849719,0.65716389015 L 0.46352549156,0.47552825815 L 0.21352549156,0.65716389015 Z M 0.65450849719,0.47552825815 L 0.46352549156,0.47552825815 L 0.40450849719,0.65716389015 Z M 0.65450849719,0.47552825815 L 0.80901699437,0.36327126400 L 0.80901699437,-0.00000000000 Z M 0.90450849719,-0.29389262615 L 0.86803398875,-0.40614962029 L 0.80901699437,-0.36327126400 Z M 0.90450849719,-0.29389262615 L 0.80901699437,-0.36327126400 L 0.80901699437,-0.00000000000 Z M -0.15450849719,-0.11225699414 L -0.19098300563,-0.00000000000 L 0.00000000000,-0.00000000000 Z M -0.15450849719,-0.11225699414 L -0.14323725422,-0.14694631307 L -0.25000000000,-0.18163563200 Z M -0.15450849719,-0.11225699414 L -0.25000000000,-0.18163563200 L -0.19098300563,-0.00000000000 Z M 0.59549150281,-0.29389262615 L 0.65450849719,-0.47552825815 L 0.55901699437,-0.40614962029 Z M 0.53647450844,-0.47552825815 L 0.55901699437,-0.40614962029 L 0.65450849719,-0.47552825815 Z M 0.53647450844,-0.47552825815 L 0.40450849719,-0.29389262615 L 0.55901699437,-0.40614962029 Z M 0.34549150281,0.47552825815 L 0.09549150281,0.29389262615 L 0.15450849719,0.47552825815 Z M -0.25000000000,-0.76942088429 L -0.44098300563,-0.76942088429 L -0.50000000000,-0.58778525229 Z M 0.19098300563,-0.00000000000 L 0.25000000000,0.18163563200 L 0.30901699437,-0.00000000000 Z M 0.44098300563,-0.76942088429 L 0.40450849719,-0.88167787844 L 0.25000000000,-0.76942088429 Z M 0.15450849719,-0.47552825815 L 0.30901699437,-0.58778525229 L 0.21352549156,-0.65716389015 Z M -0.30901699437,-0.95105651630 L -0.40450849719,-0.88167787844 L -0.25000000000,-0.76942088429 Z M 0.09549150281,0.65716389015 L 0.15450849719,0.47552825815 L 0.00000000000,0.58778525229 Z M -0.30901699437,0.36327126400 L -0.20225424859,0.32858194507 L -0.25000000000,0.18163563200 Z M 0.00000000000,-0.47552825815 L 0.00000000000,-0.36327126400 L 0.15450849719,-0.47552825815 Z M 0.40450849719,-0.29389262615 L 0.46352549156,-0.47552825815 L 0.35676274578,-0.44083893922 Z M -0.15450849719,0.47552825815 L 0.00000000000,0.58778525229 L 0.00000000000,0.47552825815 Z M 0.50000000000,-0.00000000000 L 0.43401699437,-0.09081781600 L 0.30901699437,-0.00000000000 Z M 0.09549150281,0.29389262615 L 0.20225424859,0.32858194507 L 0.25000000000,0.18163563200 Z M -0.46352549156,-0.47552825815 L -0.53647450844,-0.47552825815 L -0.40450849719,-0.29389262615 Z M 0.84549150281,-0.47552825815 L 0.65450849719,-0.47552825815 L 0.86803398875,-0.40614962029 Z M 0.09549150281,-0.29389262615 L 0.00000000000,-0.36327126400 L 0.00000000000,-0.22451398829 Z M -0.05901699437,0.18163563200 L -0.12500000000,0.09081781600 L -0.15450849719,0.11225699414 Z M -0.50000000000,-0.00000000000 L -0.71352549156,-0.29389262615 L -0.80901699437,-0.00000000000 Z M -0.65450849719,0.47552825815 L -0.80901699437,0.58778525229 L -0.55901699437,0.76942088429 Z M -0.84549150281,0.47552825815 L -0.80901699437,0.58778525229 L -0.65450849719,0.47552825815 Z M 0.55901699437,0.76942088429 L 0.50000000000,0.58778525229 L 0.40450849719,0.88167787844 Z M 0.65450849719,0.47552825815 L 0.50000000000,0.58778525229 L 0.55901699437,0.76942088429 Z M 0.65450849719,0.47552825815 L 0.71352549156,0.29389262615 L 0.50000000000,-0.00000000000 Z M 0.40450849719,-0.29389262615 L 0.30901699437,-0.36327126400 L 0.28647450844,-0.29389262615 Z M 0.40450849719,-0.29389262615 L 0.28647450844,-0.29389262615 L 0.50000000000,-0.00000000000 Z M -0.34549150281,0.47552825815 L -0.30901699437,0.58778525229 L -0.15450849719,0.47552825815 Z M -0.34549150281,0.47552825815 L -0.35676274578,0.44083893922 L -0.46352549156,0.47552825815 Z M -0.34549150281,0.47552825815 L -0.46352549156,0.47552825815 L -0.30901699437,0.58778525229 Z M 0.15450849719,-0.11225699414 L 0.09549150281,-0.29389262615 L 0.05901699437,-0.18163563200 Z M 0.00000000000,-0.22451398829 L 0.05901699437,-0.18163563200 L 0.09549150281,-0.29389262615 Z M 0.00000000000,-0.22451398829 L 0.00000000000,-0.00000000000 L 0.05901699437,-0.18163563200 Z M 0.40450849719,0.65716389015 L 0.09549150281,0.65716389015 L 0.25000000000,0.76942088429 Z M -0.80901699437,-0.00000000000 L -0.96352549156,0.11225699414 L -0.90450849719,0.29389262615 Z M 0.00000000000,0.36327126400 L 0.15450849719,0.47552825815 L 0.09549150281,0.29389262615 Z M -0.25000000000,-0.40614962029 L -0.34549150281,-0.47552825815 L -0.40450849719,-0.29389262615 Z M -0.30901699437,-0.00000000000 L -0.25000000000,-0.18163563200 L -0.36803398875,-0.18163563200 Z M -0.96352549156,-0.11225699414 L -1.00000000000,-0.00000000000 L -0.80901699437,-0.00000000000 Z M 0.30901699437,0.95105651630 L 0.25000000000,0.76942088429 L 0.19098300563,0.95105651630 Z M -0.19098300563,0.95105651630 L -0.12500000000,0.86023870029 L -0.25000000000,0.76942088429 Z M -0.43401699437,0.09081781600 L -0.36803398875,0.18163563200 L -0.30901699437,-0.00000000000 Z M 0.00000000000,-0.00000000000 L -0.05901699437,-0.18163563200 L -0.12500000000,-0.09081781600 Z M 0.00000000000,0.95105651630 L 0.19098300563,0.95105651630 L 0.12500000000,0.86023870029 Z M 0.25000000000,0.18163563200 L 0.14323725422,0.14694631307 L 0.09549150281,0.29389262615 Z M 0.09549150281,0.65716389015 L 0.20225424859,0.62247457122 L 0.15450849719,0.47552825815 Z M -0.80901699437,0.36327126400 L -0.86803398875,0.40614962029 L -0.65450849719,0.47552825815 Z M 0.25000000000,-0.40614962029 L 0.09549150281,-0.29389262615 L 0.30901699437,-0.36327126400 Z M -0.25000000000,0.18163563200 L -0.36803398875,0.18163563200 L -0.28647450844,0.29389262615 Z M -0.09549150281,0.65716389015 L -0.20225424859,0.62247457122 L -0.21352549156,0.65716389015 Z M 0.00000000000,-0.58778525229 L 0.00000000000,-0.95105651630 L 0.25000000000,-0.76942088429 Z M 0.40450849719,-0.29389262615 L 0.59549150281,-0.29389262615 L 0.50000000000,-0.00000000000 Z M 0.55901699437,-0.40614962029 L 0.59549150281,-0.29389262615 L 0.40450849719,-0.29389262615 Z M -0.40450849719,0.65716389015 L -0.46352549156,0.47552825815 L -0.21352549156,0.65716389015 Z M -0.65450849719,0.47552825815 L -0.46352549156,0.47552825815 L -0.40450849719,0.65716389015 Z M -0.65450849719,0.47552825815 L -0.80901699437,0.36327126400 L -0.80901699437,-0.00000000000 Z M -0.90450849719,-0.29389262615 L -0.86803398875,-0.40614962029 L -0.80901699437,-0.36327126400 Z M -0.90450849719,-0.29389262615 L -0.80901699437,-0.36327126400 L -0.80901699437,-0.00000000000 Z M 0.15450849719,-0.11225699414 L 0.19098300563,-0.00000000000 L 0.00000000000,-0.00000000000 Z M 0.15450849719,-0.11225699414 L 0.14323725422,-0.14694631307 L 0.25000000000,-0.18163563200 Z M 0.15450849719,-0.11225699414 L 0.25000000000,-0.18163563200 L 0.19098300563,-0.00000000000 Z M -0.59549150281,-0.29389262615 L -0.65450849719,-0.47552825815 L -0.55901699437,-0.40614962029 Z M -0.53647450844,-0.47552825815 L -0.55901699437,-0.40614962029 L -0.65450849719,-0.47552825815 Z M -0.53647450844,-0.47552825815 L -0.40450849719,-0.29389262615 L -0.55901699437,-0.40614962029 Z M -0.34549150281,0.47552825815 L -0.09549150281,0.29389262615 L -0.15450849719,0.47552825815 Z M 0.25000000000,-0.76942088429 L 0.44098300563,-0.76942088429 L 0.50000000000,-0.58778525229 Z M -0.19098300563,-0.00000000000 L -0.25000000000,0.18163563200 L -0.30901699437,-0.00000000000 Z M -0.44098300563,-0.76942088429 L -0.40450849719,-0.88167787844 L -0.25000000000,-0.76942088429 Z M -0.15450849719,-0.47552825815 L -0.30901699437,-0.58778525229 L -0.21352549156,-0.65716389015 Z M 0.30901699437,-0.95105651630 L 0.40450849719,-0.88167787844 L 0.25000000000,-0.76942088429 Z M -0.09549150281,0.65716389015 L -0.15450849719,0.47552825815 L 0.00000000000,0.58778525229 Z M 0.30901699437,0.36327126400 L 0.20225424859,0.32858194507 L 0.25000000000,0.18163563200 Z M 0.00000000000,-0.47552825815 L 0.00000000000,-0.36327126400 L -0.15450849719,-0.47552825815 Z M -0.40450849719,-0.29389262615 L -0.46352549156,-0.47552825815 L -0.35676274578,-0.44083893922 Z M 0.15450849719,0.47552825815 L 0.00000000000,0.58778525229 L 0.00000000000,0.47552825815 Z M -0.50000000000,-0.00000000000 L -0.43401699437,-0.09081781600 L -0.30901699437,-0.00000000000 Z M -0.09549150281,0.29389262615 L -0.20225424859,0.32858194507 L -0.25000000000,0.18163563200 Z M 0.46352549156,-0.47552825815 L 0.53647450844,-0.47552825815 L 0.40450849719,-0.29389262615 Z M -0.84549150281,-0.47552825815 L -0.65450849719,-0.47552825815 L -0.86803398875,-0.40614962029 Z M -0.09549150281,-0.29389262615 L 0.00000000000,-0.36327126400 L 0.00000000000,-0.22451398829 Z M 0.05901699437,0.18163563200 L 0.12500000000,0.09081781600 L 0.15450849719,0.11225699414 Z M 0.50000000000,-0.00000000000 L 0.71352549156,-0.29389262615 L 0.80901699437,-0.00000000000 Z M 0.65450849719,0.47552825815 L 0.80901699437,0.58778525229 L 0.55901699437,0.76942088429 Z M 0.84549150281,0.47552825815 L 0.80901699437,0.58778525229 L 0.65450849719,0.47552825815 Z M -0.55901699437,0.76942088429 L -0.50000000000,0.58778525229 L -0.40450849719,0.88167787844 Z M -0.65450849719,0.47552825815 L -0.50000000000,0.58778525229 L -0.55901699437,0.76942088429 Z M -0.65450849719,0.47552825815 L -0.71352549156,0.29389262615 L -0.50000000000,-0.00000000000 Z M -0.40450849719,-0.29389262615 L -0.30901699437,-0.36327126400 L -0.28647450844,-0.29389262615 Z M -0.40450849719,-0.29389262615 L -0.28647450844,-0.29389262615 L -0.50000000000,-0.00000000000 Z M 0.34549150281,0.47552825815 L 0.30901699437,0.58778525229 L 0.15450849719,0.47552825815 Z M 0.34549150281,0.47552825815 L 0.35676274578,0.44083893922 L 0.46352549156,0.47552825815 Z M 0.34549150281,0.47552825815 L 0.46352549156,0.47552825815 L 0.30901699437,0.58778525229 Z M -0.15450849719,-0.11225699414 L -0.09549150281,-0.29389262615 L -0.05901699437,-0.18163563200 Z M 0.00000000000,-0.22451398829 L -0.05901699437,-0.18163563200 L -0.09549150281,-0.29389262615 Z M 0.00000000000,-0.22451398829 L 0.00000000000,-0.00000000000 L -0.05901699437,-0.18163563200 Z M -0.40450849719,0.65716389015 L -0.09549150281,0.65716389015 L -0.25000000000,0.76942088429 Z M 0.80901699437,-0.00000000000 L 0.96352549156,0.11225699414 L 0.90450849719,0.29389262615 Z M 0.00000000000,0.36327126400 L -0.15450849719,0.47552825815 L -0.09549150281,0.29389262615 Z M 0.25000000000,-0.40614962029 L 0.34549150281,-0.47552825815 L 0.40450849719,-0.29389262615 Z M 0.30901699437,-0.00000000000 L 0.25000000000,-0.18163563200 L 0.36803398875,-0.18163563200 Z M 0.96352549156,-0.11225699414 L 1.00000000000,-0.00000000000 L 0.80901699437,-0.00000000000 Z M -0.30901699437,0.95105651630 L -0.25000000000,0.76942088429 L -0.19098300563,0.95105651630 Z M 0.19098300563,0.95105651630 L 0.12500000000,0.86023870029 L 0.25000000000,0.76942088429 Z M 0.43401699437,0.09081781600 L 0.36803398875,0.18163563200 L 0.30901699437,-0.00000000000 Z M 0.00000000000,-0.00000000000 L 0.05901699437,-0.18163563200 L 0.12500000000,-0.09081781600 Z M 0.00000000000,0.95105651630 L -0.19098300563,0.95105651630 L -0.12500000000,0.86023870029 Z M -0.25000000000,0.18163563200 L -0.14323725422,0.14694631307 L -0.09549150281,0.29389262615 Z M -0.09549150281,0.65716389015 L -0.20225424859,0.62247457122 L -0.15450849719,0.47552825815 Z M 0.80901699437,0.36327126400 L 0.86803398875,0.40614962029 L 0.65450849719,0.47552825815 Z M -0.25000000000,-0.40614962029 L -0.09549150281,-0.29389262615 L -0.30901699437,-0.36327126400 Z M 0.25000000000,0.18163563200 L 0.36803398875,0.18163563200 L 0.28647450844,0.29389262615 Z M 0.09549150281,0.65716389015 L 0.20225424859,0.62247457122 L 0.21352549156,0.65716389015 Z M 0.00000000000,0.58778525229 L 0.00000000000,0.95105651630 L -0.25000000000,0.76942088429 Z M -0.40450849719,0.29389262615 L -0.59549150281,0.29389262615 L -0.50000000000,-0.00000000000 Z M -0.55901699437,0.40614962029 L -0.59549150281,0.29389262615 L -0.40450849719,0.29389262615 Z M 0.40450849719,-0.65716389015 L 0.46352549156,-0.47552825815 L 0.21352549156,-0.65716389015 Z M 0.65450849719,-0.47552825815 L 0.46352549156,-0.47552825815 L 0.40450849719,-0.65716389015 Z M 0.65450849719,-0.47552825815 L 0.80901699437,-0.36327126400 L 0.80901699437,-0.00000000000 Z M 0.90450849719,0.29389262615 L 0.86803398875,0.40614962029 L 0.80901699437,0.36327126400 Z M 0.90450849719,0.29389262615 L 0.80901699437,0.36327126400 L 0.80901699437,-0.00000000000 Z M -0.15450849719,0.11225699414 L -0.19098300563,-0.00000000000 L 0.00000000000,-0.00000000000 Z M -0.15450849719,0.11225699414 L -0.14323725422,0.14694631307 L -0.25000000000,0.18163563200 Z M -0.15450849719,0.11225699414 L -0.25000000000,0.18163563200 L -0.19098300563,-0.00000000000 Z M 0.59549150281,0.29389262615 L 0.65450849719,0.47552825815 L 0.55901699437,0.40614962029 Z M 0.53647450844,0.47552825815 L 0.55901699437,0.40614962029 L 0.65450849719,0.47552825815 Z M 0.53647450844,0.47552825815 L 0.40450849719,0.29389262615 L 0.55901699437,0.40614962029 Z M 0.34549150281,-0.47552825815 L 0.09549150281,-0.29389262615 L 0.15450849719,-0.47552825815 Z M -0.25000000000,0.76942088429 L -0.44098300563,0.76942088429 L -0.50000000000,0.58778525229 Z M 0.19098300563,-0.00000000000 L 0.25000000000,-0.18163563200 L 0.30901699437,-0.00000000000 Z M 0.44098300563,0.76942088429 L 0.40450849719,0.88167787844 L 0.25000000000,0.76942088429 Z M 0.15450849719,0.47552825815 L 0.30901699437,0.58778525229 L 0.21352549156,0.65716389015 Z M -0.30901699437,0.95105651630 L -0.40450849719,0.88167787844 L -0.25000000000,0.76942088429 Z M 0.09549150281,-0.65716389015 L 0.15450849719,-0.47552825815 L 0.00000000000,-0.58778525229 Z M -0.30901699437,-0.36327126400 L -0.20225424859,-0.32858194507 L -0.25000000000,-0.18163563200 Z M 0.00000000000,0.47552825815 L 0.00000000000,0.36327126400 L 0.15450849719,0.47552825815 Z M 0.40450849719,0.29389262615 L 0.46352549156,0.47552825815 L 0.35676274578,0.44083893922 Z M -0.15450849719,-0.47552825815 L 0.00000000000,-0.58778525229 L 0.00000000000,-0.47552825815 Z M 0.50000000000,-0.00000000000 L 0.43401699437,0.09081781600 L 0.30901699437,-0.00000000000 Z M 0.09549150281,-0.29389262615 L 0.20225424859,-0.32858194507 L 0.25000000000,-0.18163563200 Z M -0.46352549156,0.47552825815 L -0.53647450844,0.47552825815 L -0.40450849719,0.29389262615 Z M 0.84549150281,0.47552825815 L 0.65450849719,0.47552825815 L 0.86803398875,0.40614962029 Z M 0.09549150281,0.29389262615 L 0.00000000000,0.36327126400 L 0.00000000000,0.22451398829 Z M -0.05901699437,-0.18163563200 L -0.12500000000,-0.09081781600 L -0.15450849719,-0.11225699414 Z M -0.50000000000,-0.00000000000 L -0.71352549156,0.29389262615 L -0.80901699437,-0.00000000000 Z M -0.65450849719,-0.47552825815 L -0.80901699437,-0.58778525229 L -0.55901699437,-0.76942088429 Z M -0.84549150281,-0.47552825815 L -0.80901699437,-0.58778525229 L -0.65450849719,-0.47552825815 Z M 0.55901699437,-0.76942088429 L 0.50000000000,-0.58778525229 L 0.40450849719,-0.88167787844 Z M 0.65450849719,-0.47552825815 L 0.50000000000,-0.58778525229 L 0.55901699437,-0.76942088429 Z M 0.65450849719,-0.47552825815 L 0.71352549156,-0.29389262615 L 0.50000000000,-0.00000000000 Z M 0.40450849719,0.29389262615 L 0.30901699437,0.36327126400 L 0.28647450844,0.29389262615 Z M 0.40450849719,0.29389262615 L 0.28647450844,0.29389262615 L 0.50000000000,-0.00000000000 Z M -0.34549150281,-0.47552825815 L -0.30901699437,-0.58778525229 L -0.15450849719,-0.47552825815 Z M -0.34549150281,-0.47552825815 L -0.35676274578,-0.44083893922 L -0.46352549156,-0.47552825815 Z M -0.34549150281,-0.47552825815 L -0.46352549156,-0.47552825815 L -0.30901699437,-0.58778525229 Z M 0.15450849719,0.11225699414 L 0.09549150281,0.29389262615 L 0.05901699437,0.18163563200 Z M 0.00000000000,0.22451398829 L 0.05901699437,0.18163563200 L 0.09549150281,0.29389262615 Z M 0.00000000000,0.22451398829 L 0.00000000000,-0.00000000000 L 0.05901699437,0.18163563200 Z M 0.40450849719,-0.65716389015 L 0.09549150281,-0.65716389015 L 0.25000000000,-0.76942088429 Z M -0.80901699437,-0.00000000000 L -0.96352549156,-0.11225699414 L -0.90450849719,-0.29389262615 Z M 0.00000000000,-0.36327126400 L 0.15450849719,-0.47552825815 L 0.09549150281,-0.29389262615 Z M -0.25000000000,0.40614962029 L -0.34549150281,0.47552825815 L -0.40450849719,0.29389262615 Z M -0.30901699437,-0.00000000000 L -0.25000000000,0.18163563200 L -0.36803398875,0.18163563200 Z M -0.96352549156,0.11225699414 L -1.00000000000,-0.00000000000 L -0.80901699437,-0.00000000000 Z M 0.30901699437,-0.95105651630 L 0.25000000000,-0.76942088429 L 0.19098300563,-0.95105651630 Z M -0.19098300563,-0.95105651630 L -0.12500000000,-0.86023870029 L -0.25000000000,-0.76942088429 Z M -0.43401699437,-0.09081781600 L -0.36803398875,-0.18163563200 L -0.30901699437,-0.00000000000 Z M 0.00000000000,-0.00000000000 L -0.05901699437,0.18163563200 L -0.12500000000,0.09081781600 Z M 0.00000000000,-0.95105651630 L 0.19098300563,-0.95105651630 L 0.12500000000,-0.86023870029 Z M 0.25000000000,-0.18163563200 L 0.14323725422,-0.14694631307 L 0.09549150281,-0.29389262615 Z M 0.09549150281,-0.65716389015 L 0.20225424859,-0.62247457122 L 0.15450849719,-0.47552825815 Z M -0.80901699437,-0.36327126400 L -0.86803398875,-0.40614962029 L -0.65450849719,-0.47552825815 Z M 0.25000000000,0.40614962029 L 0.09549150281,0.29389262615 L 0.30901699437,0.36327126400 Z M -0.25000000000,-0.18163563200 L -0.36803398875,-0.18163563200 L -0.28647450844,-0.29389262615 Z M -0.09549150281,-0.65716389015 L -0.20225424859,-0.62247457122 L -0.21352549156,-0.65716389015 Z"},"12":{"cert":{"n":12,"k":16,"d":3,"den":24,"m":2,"g":1,"h":[1,0],"vertices":[[48,0,0,0],[0,24,24,0],[24,0,0,24],[0,0,48,0],[-24,0,0,24],[0,-24,24,0],[-48,0,0,0],[0,-24,-24,0],[-24,0,0,-24],[0,0,-48,0],[24,0,0,-24],[0,24,-24,0]],"outline":{"bot":9,"top":3,"right":[10,11,0,1,2],"left":[8,7,6,5,4]},"moves":[{"matrix":[[2,0],[0,0],[0,0],[2,0]],"offset":[0,0,0,0],"flip":false},{"matrix":[[0,1],[-1,0],[1,0],[0,1]],"offset":[24,0,-24,0],"flip":false},{"matrix":[[0,0],[-2,0],[2,0],[0,0]],"offset":[0,0,0,0],"flip":false},{"matrix":[[-1,0],[0,-1],[0,1],[-1,0]],"offset":[24,0,24,0],"flip":false},{"matrix":[[-2,0],[0,0],[0,0],[-2,0]],"offset":[0,0,0,0],"flip":false},{"matrix":[[0,-1],[1,0],[-1,0],[0,-1]],"offset":[-24,0,24,0],"flip":false},{"matrix":[[0,0],[2,0],[-2,0],[0,0]],"offset":[0,0,0,0],"flip":false},{"matrix":[[1,0],[0,1],[0,-1],[1,0]],"offset":[-24,0,-24,0],"flip":false},{"matrix":[[0,1],[1,0],[1,0],[0,-1]],"offset":[0,0,0,0],"flip":true},{"matrix":[[2,0],[0,0],[0,0],[-2,0]],"offset":[-12,12,12,12],"flip":true},{"matrix":[[1,0],[0,-1],[0,-1],[-1,0]],"offset":[0,0,0,0],"flip":true},{"matrix":[[0,0],[-2,0],[-2,0],[0,0]],"offset":[12,12,12,-12],"flip":true},{"matrix":[[0,-1],[-1,0],[-1,0],[0,1]],"offset":[0,0,0,0],"flip":true},{"matrix":[[-2,0],[0,0],[0,0],[2,0]],"offset":[12,-12,-12,-12],"flip":true},{"matrix":[[-1,0],[0,1],[0,1],[1,0]],"offset":[0,0,0,0],"flip":true},{"matrix":[[0,0],[2,0],[2,0],[0,0]],"offset":[-12,-12,-12,12],"flip":true}],"prototype":[[[-6,-10,6,-2],[6,-14,-6,2],[-6,-6,-6,6]],[[9,3,9,-3],[24,-4,0,4],[12,0,12,0]],[[6,6,-6,6],[24,-4,0,4],[9,3,9,-3]],[[12,0,0,12],[18,-6,6,6],[18,-6,-18,18]],[[12,-4,0,8],[18,-6,-18,18],[18,-6,6,6]],[[-6,6,6,6],[18,-6,6,6],[6,0,18,0]],[[-6,6,6,6],[12,-4,0,8],[18,-6,6,6]],[[-12,-4,0,8],[6,-12,0,6],[-9,-3,-3,9]],[[-12,-4,0,8],[0,-12,12,0],[6,-12,0,6]],[[-6,0,12,6],[6,-6,6,6],[-6,2,6,10]],[[-18,6,-6,6],[-3,-3,-3,3],[0,0,0,0]],[[0,0,-12,12],[12,-8,0,4],[12,-6,6,0]],[[0,0,-12,12],[3,-3,3,3],[12,-8,0,4]],[[6,-2,6,2],[9,-3,15,-3],[24,-12,12,0]],[[0,0,12,0],[6,-2,6,2],[24,-12,12,0]],[[0,-8,12,-4],[0,-6,6,0],[18,-18,18,-6]],[[-12,0,0,12],[0,-8,12,4],[3,-9,3,9]]],"groups":[1,2,4,2,1,1,2,2,1,1],"joins":[[[-48,0,0,0],[-12,-20,12,-4],[0,-24,24,0]],[[-12,-20,12,-4],[-36,-4,12,4],[0,-24,24,0]],[[-48,8,0,-8],[-6,-18,6,-18],[-24,-8,0,-16]],[[-36,4,12,-4],[-24,0,48,-24],[-30,6,18,-6]],[[-24,-8,0,16],[-18,-6,-6,18],[-24,0,24,0]],[[-24,0,-24,0],[-12,-4,12,-20],[-12,0,0,-12]],[[-24,0,-24,0],[12,-20,-12,-4],[0,-12,-12,0]],[[-24,0,0,-24],[0,-16,-24,-8],[0,-24,-24,0]],[[0,-16,-24,-8],[-24,-8,0,-16],[0,-24,-24,0]],[[-24,0,0,0],[-36,4,12,-4],[-12,-12,-12,12]],[[-24,0,0,0],[0,-12,24,-12],[-12,-4,12,-4]],[[-24,0,0,24],[-12,-4,36,4],[0,0,48,0]],[[-12,-4,36,4],[-12,0,24,12],[0,0,48,0]],[[-12,0,24,12],[-12,4,12,20],[0,0,48,0]],[[-24,0,24,0],[-12,-4,-12,20],[-12,0,0,12]],[[-24,0,24,0],[12,-20,12,4],[0,-12,12,0]],[[-24,12,-12,0],[6,-6,-6,-6],[-12,4,-12,-4]],[[-18,18,6,6],[-24,24,-24,24],[-12,20,12,4]],[[-12,-20,12,-4],[-24,-12,24,-12],[12,-28,-12,4]],[[-12,-12,-12,12],[-36,0,12,0],[-36,-4,12,4]],[[-12,-12,12,-12],[12,-28,-12,4],[-24,-12,24,-12]],[[-12,0,0,-12],[-18,6,-30,6],[-12,4,-12,-4]],[[-12,0,0,-12],[-24,8,0,-16],[12,-12,-12,-12]],[[-12,0,24,-12],[-6,-6,-6,6],[-12,-4,12,-4]],[[-12,4,-36,4],[-48,24,-24,0],[-18,6,-30,6]],[[-12,4,-12,-20],[-24,12,-24,-12],[12,-4,12,-28]],[[-12,12,-12,-12],[12,-4,12,-28],[-24,12,-24,-12]],[[-12,12,12,12],[12,0,36,0],[12,4,36,4]],[[-6,-18,6,-18],[-48,8,0,-8],[-12,-12,12,-12]],[[-6,-6,-18,18],[24,-24,-24,24],[-12,-4,-12,20]],[[-6,-6,-6,6],[-12,0,24,-12],[0,0,0,0]],[[-6,6,6,6],[24,-12,12,0],[0,0,0,0]],[[-6,18,-6,-18],[0,8,-48,8],[-12,12,-12,-12]],[[0,-24,-24,0],[-36,-4,-12,-4],[-48,0,0,0]],[[-36,-4,-12,-4],[-24,-12,-12,0],[-48,0,0,0]],[[-24,-12,-12,0],[-12,-20,-12,4],[-48,0,0,0]],[[0,-24,24,0],[-24,-8,0,16],[-24,0,0,24]],[[-24,-8,0,16],[0,-16,24,8],[-24,0,0,24]],[[0,-16,-24,-8],[6,-18,-18,-6],[-24,0,-24,0]],[[0,-12,12,0],[0,-16,24,-8],[-12,-12,-12,12]],[[0,-12,12,0],[-30,6,18,-6],[-12,-4,12,-4]],[[0,-8,0,-8],[18,-18,-6,-6],[-12,0,0,-12]],[[0,-8,0,-8],[-6,-6,18,-18],[0,-12,-12,0]],[[0,-8,0,-8],[-12,0,-12,0],[12,-12,12,-12]],[[0,-8,0,8],[18,-18,6,6],[-12,0,0,12]],[[0,-8,0,8],[-6,-6,-18,18],[0,-12,12,0]],[[0,-8,0,8],[-12,0,12,0],[12,-12,-12,12]],[[0,-8,48,-8],[6,-18,6,18],[0,-16,24,8]],[[0,0,-48,0],[-12,4,-12,-20],[-24,0,0,-24]],[[-12,4,-12,-20],[-12,-4,-36,-4],[-24,0,0,-24]],[[0,0,-24,0],[-24,12,0,-12],[-12,4,-12,-4]],[[0,0,-24,0],[-12,4,-36,4],[12,-12,-12,-12]],[[0,0,0,0],[12,-12,12,-12],[-12,0,-12,0]],[[0,0,0,0],[12,-12,-12,12],[-12,0,12,0]],[[0,0,0,0],[-12,12,12,-12],[12,0,-12,0]],[[0,0,0,0],[-12,12,-12,12],[12,0,12,0]],[[0,0,24,0],[12,-4,36,-4],[-12,12,12,12]],[[0,0,24,0],[24,-12,0,12],[12,-4,12,4]],[[0,0,48,0],[12,-4,12,20],[24,0,0,24]],[[12,-4,12,20],[12,4,36,4],[24,0,0,24]],[[0,8,-48,8],[-6,18,-6,-18],[0,16,-24,-8]],[[0,8,0,-8],[12,0,-12,0],[-12,12,12,-12]],[[0,8,0,-8],[6,6,18,-18],[0,12,-12,0]],[[0,8,0,-8],[-18,18,-6,-6],[12,0,0,-12]],[[0,8,0,8],[12,0,12,0],[-12,12,-12,12]],[[0,8,0,8],[6,6,-18,18],[0,12,12,0]],[[0,8,0,8],[-18,18,6,6],[12,0,0,12]],[[0,12,-12,0],[30,-6,-18,6],[12,4,-12,4]],[[0,12,-12,0],[0,16,-24,8],[12,12,12,-12]],[[0,16,24,8],[-6,18,18,6],[24,0,24,0]],[[0,24,-24,0],[24,8,0,-16],[24,0,0,-24]],[[24,8,0,-16],[0,16,-24,-8],[24,0,0,-24]],[[0,24,24,0],[36,4,12,4],[48,0,0,0]],[[36,4,12,4],[24,12,12,0],[48,0,0,0]],[[24,12,12,0],[12,20,12,-4],[48,0,0,0]],[[6,-18,6,18],[0,-8,48,-8],[12,-12,12,12]],[[6,-6,-6,-6],[-24,12,-12,0],[0,0,0,0]],[[6,6,6,-6],[12,0,-24,12],[0,0,0,0]],[[6,6,18,-18],[-24,24,24,-24],[12,4,12,-20]],[[6,18,-6,18],[48,-8,0,8],[12,12,-12,12]],[[12,-12,-12,-12],[-12,0,-36,0],[-12,-4,-36,-4]],[[12,-12,12,12],[-12,4,-12,28],[24,-12,24,12]],[[12,-4,12,20],[24,-12,24,12],[-12,4,-12,28]],[[12,-4,36,-4],[48,-24,24,0],[18,-6,30,-6]],[[12,0,-24,12],[6,6,6,-6],[12,4,-12,4]],[[12,0,0,12],[24,-8,0,16],[-12,12,12,12]],[[12,0,0,12],[18,-6,30,-6],[12,-4,12,4]],[[12,12,-12,12],[-12,28,12,-4],[24,12,-24,12]],[[12,12,12,-12],[36,0,-12,0],[36,4,-12,-4]],[[12,20,-12,4],[24,12,-24,12],[-12,28,12,-4]],[[18,-18,-6,-6],[24,-24,24,-24],[12,-20,-12,-4]],[[24,-12,12,0],[-6,6,6,6],[12,-4,12,4]],[[24,0,-24,0],[-12,20,-12,-4],[0,12,-12,0]],[[24,0,-24,0],[12,4,12,-20],[12,0,0,-12]],[[24,0,0,-24],[12,4,-36,-4],[0,0,-48,0]],[[12,4,-36,-4],[12,0,-24,-12],[0,0,-48,0]],[[12,0,-24,-12],[12,-4,-12,-20],[0,0,-48,0]],[[24,0,0,0],[0,12,-24,12],[12,4,-12,4]],[[24,0,0,0],[36,-4,-12,4],[12,12,12,-12]],[[24,0,0,24],[0,16,24,8],[0,24,24,0]],[[0,16,24,8],[24,8,0,16],[0,24,24,0]],[[24,0,24,0],[-12,20,12,4],[0,12,12,0]],[[24,0,24,0],[12,4,-12,20],[12,0,0,12]],[[24,8,0,-16],[18,6,6,-18],[24,0,-24,0]],[[36,-4,-12,4],[24,0,-48,24],[30,-6,-18,6]],[[48,-8,0,8],[6,18,-6,18],[24,8,0,16]],[[48,0,0,0],[12,20,-12,4],[0,24,-24,0]],[[12,20,-12,4],[36,4,-12,-4],[0,24,-24,0]]]},"file":"Dodecagon.json","colors":["#156D81","#F49A54","#A65F91","#86BCAE","#E56454","#7FA6D0","#E8C356","#344F75","#B6425C","#68B3BC","#E8A5A3","#345854","#DB762D","#60589B","#A2B65B","#8D4851"],"rings":[[[-6,-10,6,-2],[6,-14,-6,2],[-6,-6,-6,6]],[[6,6,-6,6],[24,-4,0,4],[12,0,12,0],[9,3,9,-3]],[[-6,6,6,6],[12,-4,0,8],[18,-6,-18,18],[12,0,0,12],[18,-6,6,6],[6,0,18,0]],[[-12,-4,0,8],[0,-12,12,0],[6,-12,0,6],[-9,-3,-3,9]],[[-6,0,12,6],[6,-6,6,6],[-6,2,6,10]],[[-18,6,-6,6],[-3,-3,-3,3],[0,0,0,0]],[[0,0,-12,12],[3,-3,3,3],[12,-8,0,4],[12,-6,6,0]],[[0,0,12,0],[6,-2,6,2],[9,-3,15,-3],[24,-12,12,0]],[[0,-8,12,-4],[0,-6,6,0],[18,-18,18,-6]],[[-12,0,0,12],[0,-8,12,4],[3,-9,3,9]]],"mesh":"M -0.97168783649,-0.10566243270 L -0.76036297108,0.10566243270 L -0.68301270189,-0.18301270189 Z M 0.59150635095,-0.15849364905 L 0.71132486541,-0.28867513459 L 0.50000000000,-0.50000000000 Z M 0.68301270189,-0.18301270189 L 0.71132486541,-0.28867513459 L 0.59150635095,-0.15849364905 Z M 0.50000000000,-0.86602540378 L 0.31698729811,-0.68301270189 L 0.31698729811,-0.54903810568 Z M 0.21132486541,-0.57735026919 L 0.31698729811,-0.54903810568 L 0.31698729811,-0.68301270189 Z M 0.18301270189,-0.68301270189 L 0.31698729811,-0.68301270189 L 0.25000000000,-0.75000000000 Z M 0.18301270189,-0.68301270189 L 0.21132486541,-0.57735026919 L 0.31698729811,-0.68301270189 Z M -0.78867513459,-0.57735026919 L -0.61602540378,-0.43301270189 L -0.59150635095,-0.52451905284 Z M -0.78867513459,-0.57735026919 L -0.86602540378,-0.50000000000 L -0.61602540378,-0.43301270189 Z M -0.25000000000,-0.93301270189 L -0.18301270189,-0.68301270189 L -0.10566243270,-0.97168783649 Z M -0.31698729811,-0.18301270189 L -0.34150635095,-0.09150635095 L 0.00000000000,-0.00000000000 Z M 0.00000000000,-0.36602540378 L -0.07735026919,-0.28867513459 L 0.06698729811,-0.25000000000 Z M 0.00000000000,-0.36602540378 L -0.09150635095,-0.34150635095 L -0.07735026919,-0.28867513459 Z M 0.10566243270,-0.39433756730 L 0.15849364905,-0.40849364905 L 0.13397459622,-0.50000000000 Z M 0.00000000000,-0.50000000000 L 0.10566243270,-0.39433756730 L 0.13397459622,-0.50000000000 Z M -0.57735026919,-0.21132486541 L -0.43301270189,-0.25000000000 L -0.54903810568,-0.31698729811 Z M -0.50000000000,-0.86602540378 L -0.57735026919,-0.78867513459 L -0.52451905284,-0.77451905284 Z M -0.39433756730,0.89433756730 L -0.10566243270,0.97168783649 L -0.18301270189,0.68301270189 Z M 0.93301270189,0.06698729811 L 0.97168783649,-0.10566243270 L 0.68301270189,-0.18301270189 Z M 1.00000000000,-0.00000000000 L 0.97168783649,-0.10566243270 L 0.93301270189,0.06698729811 Z M 0.50000000000,-0.50000000000 L 0.43301270189,-0.25000000000 L 0.50000000000,-0.13397459622 Z M 0.39433756730,-0.10566243270 L 0.50000000000,-0.13397459622 L 0.43301270189,-0.25000000000 Z M 0.31698729811,-0.18301270189 L 0.43301270189,-0.25000000000 L 0.34150635095,-0.27451905284 Z M 0.31698729811,-0.18301270189 L 0.39433756730,-0.10566243270 L 0.43301270189,-0.25000000000 Z M -0.47168783649,0.39433756730 L -0.25000000000,0.43301270189 L -0.27451905284,0.34150635095 Z M -0.47168783649,0.39433756730 L -0.50000000000,0.50000000000 L -0.25000000000,0.43301270189 Z M -0.18301270189,-0.18301270189 L 0.00000000000,-0.00000000000 L -0.07735026919,-0.28867513459 Z M 0.13397459622,0.50000000000 L 0.15849364905,0.59150635095 L 0.50000000000,0.50000000000 Z M 0.31698729811,0.18301270189 L 0.28867513459,0.28867513459 L 0.43301270189,0.25000000000 Z M 0.31698729811,0.18301270189 L 0.25000000000,0.25000000000 L 0.28867513459,0.28867513459 Z M 0.39433756730,0.10566243270 L 0.43301270189,0.06698729811 L 0.36602540378,-0.00000000000 Z M 0.25000000000,0.06698729811 L 0.39433756730,0.10566243270 L 0.36602540378,-0.00000000000 Z M -0.10566243270,0.60566243270 L 0.00000000000,0.50000000000 L -0.13397459622,0.50000000000 Z M -0.36602540378,-0.00000000000 L -0.39433756730,0.10566243270 L -0.34150635095,0.09150635095 Z M -0.10566243270,0.97168783649 L 0.10566243270,0.76036297108 L -0.18301270189,0.68301270189 Z M -0.15849364905,-0.59150635095 L -0.28867513459,-0.71132486541 L -0.50000000000,-0.50000000000 Z M -0.18301270189,-0.68301270189 L -0.28867513459,-0.71132486541 L -0.15849364905,-0.59150635095 Z M -0.86602540378,-0.50000000000 L -0.68301270189,-0.31698729811 L -0.54903810568,-0.31698729811 Z M -0.57735026919,-0.21132486541 L -0.54903810568,-0.31698729811 L -0.68301270189,-0.31698729811 Z M -0.68301270189,-0.18301270189 L -0.68301270189,-0.31698729811 L -0.75000000000,-0.25000000000 Z M -0.68301270189,-0.18301270189 L -0.57735026919,-0.21132486541 L -0.68301270189,-0.31698729811 Z M -0.57735026919,0.78867513459 L -0.43301270189,0.61602540378 L -0.52451905284,0.59150635095 Z M -0.57735026919,0.78867513459 L -0.50000000000,0.86602540378 L -0.43301270189,0.61602540378 Z M -0.93301270189,0.25000000000 L -0.68301270189,0.18301270189 L -0.97168783649,0.10566243270 Z M -0.18301270189,0.31698729811 L -0.09150635095,0.34150635095 L 0.00000000000,-0.00000000000 Z M -0.36602540378,-0.00000000000 L -0.28867513459,0.07735026919 L -0.25000000000,-0.06698729811 Z M -0.36602540378,-0.00000000000 L -0.34150635095,0.09150635095 L -0.28867513459,0.07735026919 Z M -0.39433756730,-0.10566243270 L -0.40849364905,-0.15849364905 L -0.50000000000,-0.13397459622 Z M -0.50000000000,-0.00000000000 L -0.39433756730,-0.10566243270 L -0.50000000000,-0.13397459622 Z M -0.21132486541,0.57735026919 L -0.25000000000,0.43301270189 L -0.31698729811,0.54903810568 Z M -0.86602540378,0.50000000000 L -0.78867513459,0.57735026919 L -0.77451905284,0.52451905284 Z M 0.89433756730,0.39433756730 L 0.97168783649,0.10566243270 L 0.68301270189,0.18301270189 Z M 0.06698729811,-0.93301270189 L -0.10566243270,-0.97168783649 L -0.18301270189,-0.68301270189 Z M 0.00000000000,-1.00000000000 L -0.10566243270,-0.97168783649 L 0.06698729811,-0.93301270189 Z M -0.50000000000,-0.50000000000 L -0.25000000000,-0.43301270189 L -0.13397459622,-0.50000000000 Z M -0.10566243270,-0.39433756730 L -0.13397459622,-0.50000000000 L -0.25000000000,-0.43301270189 Z M -0.18301270189,-0.31698729811 L -0.25000000000,-0.43301270189 L -0.27451905284,-0.34150635095 Z M -0.18301270189,-0.31698729811 L -0.10566243270,-0.39433756730 L -0.25000000000,-0.43301270189 Z M 0.39433756730,0.47168783649 L 0.43301270189,0.25000000000 L 0.34150635095,0.27451905284 Z M 0.39433756730,0.47168783649 L 0.50000000000,0.50000000000 L 0.43301270189,0.25000000000 Z M -0.18301270189,0.18301270189 L 0.00000000000,-0.00000000000 L -0.28867513459,0.07735026919 Z M 0.50000000000,-0.13397459622 L 0.59150635095,-0.15849364905 L 0.50000000000,-0.50000000000 Z M 0.18301270189,-0.31698729811 L 0.28867513459,-0.28867513459 L 0.25000000000,-0.43301270189 Z M 0.18301270189,-0.31698729811 L 0.25000000000,-0.25000000000 L 0.28867513459,-0.28867513459 Z M 0.10566243270,-0.39433756730 L 0.06698729811,-0.43301270189 L 0.00000000000,-0.36602540378 Z M 0.06698729811,-0.25000000000 L 0.10566243270,-0.39433756730 L 0.00000000000,-0.36602540378 Z M 0.60566243270,0.10566243270 L 0.50000000000,-0.00000000000 L 0.50000000000,0.13397459622 Z M 0.00000000000,0.36602540378 L 0.10566243270,0.39433756730 L 0.09150635095,0.34150635095 Z M 0.97168783649,0.10566243270 L 0.76036297108,-0.10566243270 L 0.68301270189,0.18301270189 Z M -0.59150635095,0.15849364905 L -0.71132486541,0.28867513459 L -0.50000000000,0.50000000000 Z M -0.68301270189,0.18301270189 L -0.71132486541,0.28867513459 L -0.59150635095,0.15849364905 Z M -0.50000000000,0.86602540378 L -0.31698729811,0.68301270189 L -0.31698729811,0.54903810568 Z M -0.21132486541,0.57735026919 L -0.31698729811,0.54903810568 L -0.31698729811,0.68301270189 Z M -0.18301270189,0.68301270189 L -0.31698729811,0.68301270189 L -0.25000000000,0.75000000000 Z M -0.18301270189,0.68301270189 L -0.21132486541,0.57735026919 L -0.31698729811,0.68301270189 Z M 0.78867513459,0.57735026919 L 0.61602540378,0.43301270189 L 0.59150635095,0.52451905284 Z M 0.78867513459,0.57735026919 L 0.86602540378,0.50000000000 L 0.61602540378,0.43301270189 Z M 0.25000000000,0.93301270189 L 0.18301270189,0.68301270189 L 0.10566243270,0.97168783649 Z M 0.31698729811,0.18301270189 L 0.34150635095,0.09150635095 L 0.00000000000,-0.00000000000 Z M 0.00000000000,0.36602540378 L 0.07735026919,0.28867513459 L -0.06698729811,0.25000000000 Z M 0.00000000000,0.36602540378 L 0.09150635095,0.34150635095 L 0.07735026919,0.28867513459 Z M -0.10566243270,0.39433756730 L -0.15849364905,0.40849364905 L -0.13397459622,0.50000000000 Z M 0.00000000000,0.50000000000 L -0.10566243270,0.39433756730 L -0.13397459622,0.50000000000 Z M 0.57735026919,0.21132486541 L 0.43301270189,0.25000000000 L 0.54903810568,0.31698729811 Z M 0.50000000000,0.86602540378 L 0.57735026919,0.78867513459 L 0.52451905284,0.77451905284 Z M 0.39433756730,-0.89433756730 L 0.10566243270,-0.97168783649 L 0.18301270189,-0.68301270189 Z M -0.93301270189,-0.06698729811 L -0.97168783649,0.10566243270 L -0.68301270189,0.18301270189 Z M -1.00000000000,-0.00000000000 L -0.97168783649,0.10566243270 L -0.93301270189,-0.06698729811 Z M -0.50000000000,0.50000000000 L -0.43301270189,0.25000000000 L -0.50000000000,0.13397459622 Z M -0.39433756730,0.10566243270 L -0.50000000000,0.13397459622 L -0.43301270189,0.25000000000 Z M -0.31698729811,0.18301270189 L -0.43301270189,0.25000000000 L -0.34150635095,0.27451905284 Z M -0.31698729811,0.18301270189 L -0.39433756730,0.10566243270 L -0.43301270189,0.25000000000 Z M 0.47168783649,-0.39433756730 L 0.25000000000,-0.43301270189 L 0.27451905284,-0.34150635095 Z M 0.47168783649,-0.39433756730 L 0.50000000000,-0.50000000000 L 0.25000000000,-0.43301270189 Z M 0.18301270189,0.18301270189 L 0.00000000000,-0.00000000000 L 0.07735026919,0.28867513459 Z M -0.13397459622,-0.50000000000 L -0.15849364905,-0.59150635095 L -0.50000000000,-0.50000000000 Z M -0.31698729811,-0.18301270189 L -0.28867513459,-0.28867513459 L -0.43301270189,-0.25000000000 Z M -0.31698729811,-0.18301270189 L -0.25000000000,-0.25000000000 L -0.28867513459,-0.28867513459 Z M -0.39433756730,-0.10566243270 L -0.43301270189,-0.06698729811 L -0.36602540378,-0.00000000000 Z M -0.25000000000,-0.06698729811 L -0.39433756730,-0.10566243270 L -0.36602540378,-0.00000000000 Z M 0.10566243270,-0.60566243270 L 0.00000000000,-0.50000000000 L 0.13397459622,-0.50000000000 Z M 0.36602540378,-0.00000000000 L 0.39433756730,-0.10566243270 L 0.34150635095,-0.09150635095 Z M 0.10566243270,-0.97168783649 L -0.10566243270,-0.76036297108 L 0.18301270189,-0.68301270189 Z M 0.15849364905,0.59150635095 L 0.28867513459,0.71132486541 L 0.50000000000,0.50000000000 Z M 0.18301270189,0.68301270189 L 0.28867513459,0.71132486541 L 0.15849364905,0.59150635095 Z M 0.86602540378,0.50000000000 L 0.68301270189,0.31698729811 L 0.54903810568,0.31698729811 Z M 0.57735026919,0.21132486541 L 0.54903810568,0.31698729811 L 0.68301270189,0.31698729811 Z M 0.68301270189,0.18301270189 L 0.68301270189,0.31698729811 L 0.75000000000,0.25000000000 Z M 0.68301270189,0.18301270189 L 0.57735026919,0.21132486541 L 0.68301270189,0.31698729811 Z M 0.57735026919,-0.78867513459 L 0.43301270189,-0.61602540378 L 0.52451905284,-0.59150635095 Z M 0.57735026919,-0.78867513459 L 0.50000000000,-0.86602540378 L 0.43301270189,-0.61602540378 Z M 0.93301270189,-0.25000000000 L 0.68301270189,-0.18301270189 L 0.97168783649,-0.10566243270 Z M 0.18301270189,-0.31698729811 L 0.09150635095,-0.34150635095 L 0.00000000000,-0.00000000000 Z M 0.36602540378,-0.00000000000 L 0.28867513459,-0.07735026919 L 0.25000000000,0.06698729811 Z M 0.36602540378,-0.00000000000 L 0.34150635095,-0.09150635095 L 0.28867513459,-0.07735026919 Z M 0.39433756730,0.10566243270 L 0.40849364905,0.15849364905 L 0.50000000000,0.13397459622 Z M 0.50000000000,-0.00000000000 L 0.39433756730,0.10566243270 L 0.50000000000,0.13397459622 Z M 0.21132486541,-0.57735026919 L 0.25000000000,-0.43301270189 L 0.31698729811,-0.54903810568 Z M 0.86602540378,-0.50000000000 L 0.78867513459,-0.57735026919 L 0.77451905284,-0.52451905284 Z M -0.89433756730,-0.39433756730 L -0.97168783649,-0.10566243270 L -0.68301270189,-0.18301270189 Z M -0.06698729811,0.93301270189 L 0.10566243270,0.97168783649 L 0.18301270189,0.68301270189 Z M 0.00000000000,1.00000000000 L 0.10566243270,0.97168783649 L -0.06698729811,0.93301270189 Z M 0.50000000000,0.50000000000 L 0.25000000000,0.43301270189 L 0.13397459622,0.50000000000 Z M 0.10566243270,0.39433756730 L 0.13397459622,0.50000000000 L 0.25000000000,0.43301270189 Z M 0.18301270189,0.31698729811 L 0.25000000000,0.43301270189 L 0.27451905284,0.34150635095 Z M 0.18301270189,0.31698729811 L 0.10566243270,0.39433756730 L 0.25000000000,0.43301270189 Z M -0.39433756730,-0.47168783649 L -0.43301270189,-0.25000000000 L -0.34150635095,-0.27451905284 Z M -0.39433756730,-0.47168783649 L -0.50000000000,-0.50000000000 L -0.43301270189,-0.25000000000 Z M 0.18301270189,-0.18301270189 L 0.00000000000,-0.00000000000 L 0.28867513459,-0.07735026919 Z M -0.50000000000,0.13397459622 L -0.59150635095,0.15849364905 L -0.50000000000,0.50000000000 Z M -0.18301270189,0.31698729811 L -0.28867513459,0.28867513459 L -0.25000000000,0.43301270189 Z M -0.18301270189,0.31698729811 L -0.25000000000,0.25000000000 L -0.28867513459,0.28867513459 Z M -0.10566243270,0.39433756730 L -0.06698729811,0.43301270189 L 0.00000000000,0.36602540378 Z M -0.06698729811,0.25000000000 L -0.10566243270,0.39433756730 L 0.00000000000,0.36602540378 Z M -0.60566243270,-0.10566243270 L -0.50000000000,-0.00000000000 L -0.50000000000,-0.13397459622 Z M 0.00000000000,-0.36602540378 L -0.10566243270,-0.39433756730 L -0.09150635095,-0.34150635095 Z M -0.78867513459,0.57735026919 L -0.71132486541,0.28867513459 L -0.50000000000,0.50000000000 Z M 0.59150635095,-0.15849364905 L 0.76036297108,-0.10566243270 L 0.68301270189,0.18301270189 Z M 0.68301270189,-0.18301270189 L 0.76036297108,-0.10566243270 L 0.59150635095,-0.15849364905 Z M 0.86602540378,0.50000000000 L 0.61602540378,0.43301270189 L 0.54903810568,0.31698729811 Z M 0.47168783649,0.39433756730 L 0.54903810568,0.31698729811 L 0.61602540378,0.43301270189 Z M 0.50000000000,0.50000000000 L 0.61602540378,0.43301270189 L 0.59150635095,0.52451905284 Z M 0.50000000000,0.50000000000 L 0.47168783649,0.39433756730 L 0.61602540378,0.43301270189 Z M -0.39433756730,0.89433756730 L -0.31698729811,0.68301270189 L -0.25000000000,0.75000000000 Z M -0.39433756730,0.89433756730 L -0.50000000000,0.86602540378 L -0.31698729811,0.68301270189 Z M 0.25000000000,0.93301270189 L 0.18301270189,0.68301270189 L 0.39433756730,0.89433756730 Z M -0.18301270189,0.31698729811 L -0.25000000000,0.25000000000 L 0.00000000000,-0.00000000000 Z M 0.18301270189,0.31698729811 L 0.07735026919,0.28867513459 L 0.18301270189,0.18301270189 Z M 0.18301270189,0.31698729811 L 0.09150635095,0.34150635095 L 0.07735026919,0.28867513459 Z M 0.28867513459,0.28867513459 L 0.34150635095,0.27451905284 L 0.36602540378,0.36602540378 Z M 0.25000000000,0.43301270189 L 0.28867513459,0.28867513459 L 0.36602540378,0.36602540378 Z M -0.39433756730,0.47168783649 L -0.25000000000,0.43301270189 L -0.31698729811,0.54903810568 Z M 0.00000000000,1.00000000000 L -0.10566243270,0.97168783649 L -0.06698729811,0.93301270189 Z M -0.78867513459,-0.57735026919 L -0.57735026919,-0.78867513459 L -0.50000000000,-0.50000000000 Z M 0.77451905284,-0.52451905284 L 0.89433756730,-0.39433756730 L 0.68301270189,-0.18301270189 Z M 0.86602540378,-0.50000000000 L 0.89433756730,-0.39433756730 L 0.77451905284,-0.52451905284 Z M 0.68301270189,0.18301270189 L 0.50000000000,-0.00000000000 L 0.50000000000,-0.13397459622 Z M 0.39433756730,-0.10566243270 L 0.50000000000,-0.13397459622 L 0.50000000000,-0.00000000000 Z M 0.36602540378,-0.00000000000 L 0.50000000000,-0.00000000000 L 0.43301270189,0.06698729811 Z M 0.36602540378,-0.00000000000 L 0.39433756730,-0.10566243270 L 0.50000000000,-0.00000000000 Z M -0.60566243270,-0.10566243270 L -0.43301270189,-0.25000000000 L -0.40849364905,-0.15849364905 Z M -0.60566243270,-0.10566243270 L -0.68301270189,-0.18301270189 L -0.43301270189,-0.25000000000 Z M -0.06698729811,0.25000000000 L 0.00000000000,-0.00000000000 L 0.07735026919,0.28867513459 Z M -0.13397459622,-0.50000000000 L -0.15849364905,-0.59150635095 L 0.18301270189,-0.68301270189 Z M 0.18301270189,-0.31698729811 L 0.10566243270,-0.39433756730 L 0.25000000000,-0.43301270189 Z M 0.18301270189,-0.31698729811 L 0.09150635095,-0.34150635095 L 0.10566243270,-0.39433756730 Z M 0.28867513459,-0.28867513459 L 0.34150635095,-0.27451905284 L 0.31698729811,-0.18301270189 Z M 0.18301270189,-0.18301270189 L 0.28867513459,-0.28867513459 L 0.31698729811,-0.18301270189 Z M -0.39433756730,-0.47168783649 L -0.25000000000,-0.43301270189 L -0.36602540378,-0.36602540378 Z M -0.31698729811,0.18301270189 L -0.39433756730,0.10566243270 L -0.34150635095,0.09150635095 Z M -0.57735026919,-0.78867513459 L -0.28867513459,-0.71132486541 L -0.50000000000,-0.50000000000 Z M 0.15849364905,0.59150635095 L 0.10566243270,0.76036297108 L -0.18301270189,0.68301270189 Z M 0.18301270189,0.68301270189 L 0.10566243270,0.76036297108 L 0.15849364905,0.59150635095 Z M -0.50000000000,0.86602540378 L -0.43301270189,0.61602540378 L -0.31698729811,0.54903810568 Z M -0.39433756730,0.47168783649 L -0.31698729811,0.54903810568 L -0.43301270189,0.61602540378 Z M -0.50000000000,0.50000000000 L -0.43301270189,0.61602540378 L -0.52451905284,0.59150635095 Z M -0.50000000000,0.50000000000 L -0.39433756730,0.47168783649 L -0.43301270189,0.61602540378 Z M -0.89433756730,-0.39433756730 L -0.68301270189,-0.31698729811 L -0.75000000000,-0.25000000000 Z M -0.89433756730,-0.39433756730 L -0.86602540378,-0.50000000000 L -0.68301270189,-0.31698729811 Z M -0.93301270189,0.25000000000 L -0.68301270189,0.18301270189 L -0.89433756730,0.39433756730 Z M -0.31698729811,-0.18301270189 L -0.25000000000,-0.25000000000 L 0.00000000000,-0.00000000000 Z M -0.31698729811,0.18301270189 L -0.28867513459,0.07735026919 L -0.18301270189,0.18301270189 Z M -0.31698729811,0.18301270189 L -0.34150635095,0.09150635095 L -0.28867513459,0.07735026919 Z M -0.28867513459,0.28867513459 L -0.27451905284,0.34150635095 L -0.36602540378,0.36602540378 Z M -0.43301270189,0.25000000000 L -0.28867513459,0.28867513459 L -0.36602540378,0.36602540378 Z M -0.47168783649,-0.39433756730 L -0.43301270189,-0.25000000000 L -0.54903810568,-0.31698729811 Z M -1.00000000000,-0.00000000000 L -0.97168783649,-0.10566243270 L -0.93301270189,-0.06698729811 Z M 0.57735026919,-0.78867513459 L 0.78867513459,-0.57735026919 L 0.50000000000,-0.50000000000 Z M 0.52451905284,0.77451905284 L 0.39433756730,0.89433756730 L 0.18301270189,0.68301270189 Z M 0.50000000000,0.86602540378 L 0.39433756730,0.89433756730 L 0.52451905284,0.77451905284 Z M -0.18301270189,0.68301270189 L 0.00000000000,0.50000000000 L 0.13397459622,0.50000000000 Z M 0.10566243270,0.39433756730 L 0.13397459622,0.50000000000 L 0.00000000000,0.50000000000 Z M 0.00000000000,0.36602540378 L 0.00000000000,0.50000000000 L -0.06698729811,0.43301270189 Z M 0.00000000000,0.36602540378 L 0.10566243270,0.39433756730 L 0.00000000000,0.50000000000 Z M 0.10566243270,-0.60566243270 L 0.25000000000,-0.43301270189 L 0.15849364905,-0.40849364905 Z M 0.10566243270,-0.60566243270 L 0.18301270189,-0.68301270189 L 0.25000000000,-0.43301270189 Z M -0.25000000000,-0.06698729811 L 0.00000000000,-0.00000000000 L -0.28867513459,0.07735026919 Z M 0.50000000000,-0.13397459622 L 0.59150635095,-0.15849364905 L 0.68301270189,0.18301270189 Z M 0.31698729811,0.18301270189 L 0.39433756730,0.10566243270 L 0.43301270189,0.25000000000 Z M 0.31698729811,0.18301270189 L 0.34150635095,0.09150635095 L 0.39433756730,0.10566243270 Z M 0.28867513459,0.28867513459 L 0.27451905284,0.34150635095 L 0.18301270189,0.31698729811 Z M 0.18301270189,0.18301270189 L 0.28867513459,0.28867513459 L 0.18301270189,0.31698729811 Z M 0.47168783649,-0.39433756730 L 0.43301270189,-0.25000000000 L 0.36602540378,-0.36602540378 Z M -0.18301270189,-0.31698729811 L -0.10566243270,-0.39433756730 L -0.09150635095,-0.34150635095 Z M 0.78867513459,-0.57735026919 L 0.71132486541,-0.28867513459 L 0.50000000000,-0.50000000000 Z M -0.59150635095,0.15849364905 L -0.76036297108,0.10566243270 L -0.68301270189,-0.18301270189 Z M -0.68301270189,0.18301270189 L -0.76036297108,0.10566243270 L -0.59150635095,0.15849364905 Z M -0.86602540378,-0.50000000000 L -0.61602540378,-0.43301270189 L -0.54903810568,-0.31698729811 Z M -0.47168783649,-0.39433756730 L -0.54903810568,-0.31698729811 L -0.61602540378,-0.43301270189 Z M -0.50000000000,-0.50000000000 L -0.61602540378,-0.43301270189 L -0.59150635095,-0.52451905284 Z M -0.50000000000,-0.50000000000 L -0.47168783649,-0.39433756730 L -0.61602540378,-0.43301270189 Z M 0.39433756730,-0.89433756730 L 0.31698729811,-0.68301270189 L 0.25000000000,-0.75000000000 Z M 0.39433756730,-0.89433756730 L 0.50000000000,-0.86602540378 L 0.31698729811,-0.68301270189 Z M -0.25000000000,-0.93301270189 L -0.18301270189,-0.68301270189 L -0.39433756730,-0.89433756730 Z M 0.18301270189,-0.31698729811 L 0.25000000000,-0.25000000000 L 0.00000000000,-0.00000000000 Z M -0.18301270189,-0.31698729811 L -0.07735026919,-0.28867513459 L -0.18301270189,-0.18301270189 Z M -0.18301270189,-0.31698729811 L -0.09150635095,-0.34150635095 L -0.07735026919,-0.28867513459 Z M -0.28867513459,-0.28867513459 L -0.34150635095,-0.27451905284 L -0.36602540378,-0.36602540378 Z M -0.25000000000,-0.43301270189 L -0.28867513459,-0.28867513459 L -0.36602540378,-0.36602540378 Z M 0.39433756730,-0.47168783649 L 0.25000000000,-0.43301270189 L 0.31698729811,-0.54903810568 Z M 0.00000000000,-1.00000000000 L 0.10566243270,-0.97168783649 L 0.06698729811,-0.93301270189 Z M 0.78867513459,0.57735026919 L 0.57735026919,0.78867513459 L 0.50000000000,0.50000000000 Z M -0.77451905284,0.52451905284 L -0.89433756730,0.39433756730 L -0.68301270189,0.18301270189 Z M -0.86602540378,0.50000000000 L -0.89433756730,0.39433756730 L -0.77451905284,0.52451905284 Z M -0.68301270189,-0.18301270189 L -0.50000000000,-0.00000000000 L -0.50000000000,0.13397459622 Z M -0.39433756730,0.10566243270 L -0.50000000000,0.13397459622 L -0.50000000000,-0.00000000000 Z M -0.36602540378,-0.00000000000 L -0.50000000000,-0.00000000000 L -0.43301270189,-0.06698729811 Z M -0.36602540378,-0.00000000000 L -0.39433756730,0.10566243270 L -0.50000000000,-0.00000000000 Z M 0.60566243270,0.10566243270 L 0.43301270189,0.25000000000 L 0.40849364905,0.15849364905 Z M 0.60566243270,0.10566243270 L 0.68301270189,0.18301270189 L 0.43301270189,0.25000000000 Z M 0.06698729811,-0.25000000000 L 0.00000000000,-0.00000000000 L -0.07735026919,-0.28867513459 Z M 0.13397459622,0.50000000000 L 0.15849364905,0.59150635095 L -0.18301270189,0.68301270189 Z M -0.18301270189,0.31698729811 L -0.10566243270,0.39433756730 L -0.25000000000,0.43301270189 Z M -0.18301270189,0.31698729811 L -0.09150635095,0.34150635095 L -0.10566243270,0.39433756730 Z M -0.28867513459,0.28867513459 L -0.34150635095,0.27451905284 L -0.31698729811,0.18301270189 Z M -0.18301270189,0.18301270189 L -0.28867513459,0.28867513459 L -0.31698729811,0.18301270189 Z M 0.39433756730,0.47168783649 L 0.25000000000,0.43301270189 L 0.36602540378,0.36602540378 Z M 0.31698729811,-0.18301270189 L 0.39433756730,-0.10566243270 L 0.34150635095,-0.09150635095 Z M 0.57735026919,0.78867513459 L 0.28867513459,0.71132486541 L 0.50000000000,0.50000000000 Z M -0.15849364905,-0.59150635095 L -0.10566243270,-0.76036297108 L 0.18301270189,-0.68301270189 Z M -0.18301270189,-0.68301270189 L -0.10566243270,-0.76036297108 L -0.15849364905,-0.59150635095 Z M 0.50000000000,-0.86602540378 L 0.43301270189,-0.61602540378 L 0.31698729811,-0.54903810568 Z M 0.39433756730,-0.47168783649 L 0.31698729811,-0.54903810568 L 0.43301270189,-0.61602540378 Z M 0.50000000000,-0.50000000000 L 0.43301270189,-0.61602540378 L 0.52451905284,-0.59150635095 Z M 0.50000000000,-0.50000000000 L 0.39433756730,-0.47168783649 L 0.43301270189,-0.61602540378 Z M 0.89433756730,0.39433756730 L 0.68301270189,0.31698729811 L 0.75000000000,0.25000000000 Z M 0.89433756730,0.39433756730 L 0.86602540378,0.50000000000 L 0.68301270189,0.31698729811 Z M 0.93301270189,-0.25000000000 L 0.68301270189,-0.18301270189 L 0.89433756730,-0.39433756730 Z M 0.31698729811,0.18301270189 L 0.25000000000,0.25000000000 L 0.00000000000,-0.00000000000 Z M 0.31698729811,-0.18301270189 L 0.28867513459,-0.07735026919 L 0.18301270189,-0.18301270189 Z M 0.31698729811,-0.18301270189 L 0.34150635095,-0.09150635095 L 0.28867513459,-0.07735026919 Z M 0.28867513459,-0.28867513459 L 0.27451905284,-0.34150635095 L 0.36602540378,-0.36602540378 Z M 0.43301270189,-0.25000000000 L 0.28867513459,-0.28867513459 L 0.36602540378,-0.36602540378 Z M 0.47168783649,0.39433756730 L 0.43301270189,0.25000000000 L 0.54903810568,0.31698729811 Z M 1.00000000000,-0.00000000000 L 0.97168783649,0.10566243270 L 0.93301270189,0.06698729811 Z M -0.57735026919,0.78867513459 L -0.78867513459,0.57735026919 L -0.50000000000,0.50000000000 Z M -0.52451905284,-0.77451905284 L -0.39433756730,-0.89433756730 L -0.18301270189,-0.68301270189 Z M -0.50000000000,-0.86602540378 L -0.39433756730,-0.89433756730 L -0.52451905284,-0.77451905284 Z M 0.18301270189,-0.68301270189 L 0.00000000000,-0.50000000000 L -0.13397459622,-0.50000000000 Z M -0.10566243270,-0.39433756730 L -0.13397459622,-0.50000000000 L 0.00000000000,-0.50000000000 Z M 0.00000000000,-0.36602540378 L 0.00000000000,-0.50000000000 L 0.06698729811,-0.43301270189 Z M 0.00000000000,-0.36602540378 L -0.10566243270,-0.39433756730 L 0.00000000000,-0.50000000000 Z M -0.10566243270,0.60566243270 L -0.25000000000,0.43301270189 L -0.15849364905,0.40849364905 Z M -0.10566243270,0.60566243270 L -0.18301270189,0.68301270189 L -0.25000000000,0.43301270189 Z M 0.25000000000,0.06698729811 L 0.00000000000,-0.00000000000 L 0.28867513459,-0.07735026919 Z M -0.50000000000,0.13397459622 L -0.59150635095,0.15849364905 L -0.68301270189,-0.18301270189 Z M -0.31698729811,-0.18301270189 L -0.39433756730,-0.10566243270 L -0.43301270189,-0.25000000000 Z M -0.31698729811,-0.18301270189 L -0.34150635095,-0.09150635095 L -0.39433756730,-0.10566243270 Z M -0.28867513459,-0.28867513459 L -0.27451905284,-0.34150635095 L -0.18301270189,-0.31698729811 Z M -0.18301270189,-0.18301270189 L -0.28867513459,-0.28867513459 L -0.18301270189,-0.31698729811 Z M -0.47168783649,0.39433756730 L -0.43301270189,0.25000000000 L -0.36602540378,0.36602540378 Z M 0.18301270189,0.31698729811 L 0.10566243270,0.39433756730 L 0.09150635095,0.34150635095 Z","family":{"vertices":[[0,-12,12,0],[-12,-4,0,8],[-6,-6,-18,18],[6,-14,-6,10],[6,-12,0,6],[-9,-3,-3,9]],"partner":[12,5,10,7,8,1,14,3,4,13,2,15,0,9,6,11]}}}</script>
+<script>
+'use strict';
+const cases = JSON.parse(document.getElementById('certificates').textContent);
+const byId = id => document.getElementById(id);
+const svgNS = 'http://www.w3.org/2000/svg';
+const art = byId('art'), fly = byId('motion'), mesh = byId('mesh'), guide = byId('guide');
+const colors = byId('colors'), reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+let record, data, charts, shapes, net, selected = -1, playing = false, frame = 0, timer = 0;
+const pair = ([a,b]) => a + b*Math.sqrt(data.d);
+function point(t,den=data.den) {
+  return [pair(t)/den,pair(t.slice(2))*Math.sqrt(pair(data.h)/data.g)/den];
+}
+function transform(m) {
+  const s=Math.sqrt(pair(data.h)/data.g);
+  const [a,b,c,d]=m.matrix.map(q=>pair(q)/data.m);
+  return [a,b/s,c*s,d,...point(m.offset,data.m*data.den)];
+}
+function svgMatrix([a,b,c,d,x,y]) {
+  return 'matrix('+[a,-c,-b,d,x,-y].join(' ')+')';
+}
+function makePath(rings) {
+  return rings.map(r=>'M'+r.map(p=>{const [x,y]=point(p);return x.toFixed(12)+','+(-y).toFixed(12)}).join('L')+'Z').join('');
+}
+function brightness(hex){
+  const values = hex.slice(1).match(/../g).map(h=>parseInt(h,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  return values[0]*.2126+values[1]*.7152+values[2]*.0722;
+}
+function mark(node,chosen){node.setAttribute('aria-pressed',String(chosen))}
+function displayNumber(id,v,unit){byId(id).innerHTML=String(v)+'<small>'+unit+'</small>'}
+function start(n) {
+  stop(); selected=-1;record=cases[n];data=record.cert;charts=data.moves.map(transform);
+  shapes=makePath(record.rings);net=makePath(data.prototype);
+  const ten=n===10;
+  const title=ten?'正十边形的八等分':'正十二边形的十六等分';
+  document.title=title+' · 全等分割';byId('headline').textContent=title;
+  byId('desc').textContent=title+'。每种颜色代表一份，每份有 '+data.groups.length+' 个内部连通分支。';
+  displayNumber('quantity',data.k,'份');displayNumber('count',data.groups.length,'个');displayNumber('triangles',data.prototype.length,'个');
+  document.querySelectorAll('[data-n]').forEach(b=>mark(b,Number(b.dataset.n)===n));
+  byId('method').textContent=ten?
+    '以外接圆半径为 1，圆心为原点。保留原型，再把它绕原点逆时针转 36°，沿与正横轴成 72° 的方向平移 1/2，得到第 2 份。':
+    '以外接圆半径为 1，圆心为原点。保留原型，再把它绕原点逆时针转 30°，向右、向下各平移 1/2，得到第 2 份。';
+  byId('method2').textContent=ten?
+    '将这两份一起绕原点旋转 180°，得到 4 份。把这 4 份关于横轴反射，合起来正好 8 份。':
+    '将这两份一起绕原点依次旋转 90°、180° 和 270°，得到 8 份。把这 8 份关于与正横轴成 15° 的直线反射，合起来正好 16 份。';
+  byId('coordRule').textContent=ten?
+    '四元组 (a, b, c, d) 表示点 ((a + b√5)/16, (c + d√5) sin(π/5)/16)。':
+    '四元组 (a, b, c, d) 表示点 ((a + b√3)/24, (c + d√3)/24)。';
+  byId('theorem').textContent=ten?'Dissections.decagon_in_eight  ·  Decagon.part_components':'Dissections.dodecagon_in_sixteen  ·  Dodecagon.part_components';
+  art.replaceChildren();colors.replaceChildren();
+  charts.forEach((m,i)=>{
+    const p=document.createElementNS(svgNS,'path');
+    p.setAttribute('d',shapes);p.setAttribute('transform',svgMatrix(m));p.setAttribute('fill',record.colors[i]);
+    p.addEventListener('click',()=>choose(i));
+    art.append(p);
+    const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','第 '+(i+1)+' 份');b.textContent=i+1;
+    b.style.setProperty('--part',record.colors[i]);b.style.color=brightness(record.colors[i])>.185?'#102127':'#fff';
+    b.addEventListener('click',()=>choose(i));colors.append(b);
+  });
+  const table=document.querySelector('table');
+  table.querySelectorAll('tbody').forEach(x=>x.remove());
+  let j=0;
+  data.groups.forEach((k,i)=>{
+    const body=table.createTBody();
+    for(let t=0;t<k;t++){
+      const row=body.insertRow();
+      if(!t){const td=row.insertCell();td.textContent=i+1;td.rowSpan=k}
+      row.insertCell().textContent=j+1;
+      data.prototype[j++].forEach(p=>row.insertCell().textContent='('+p.join(', ')+')');
+    }
+  });
+  redraw();
+}
+function setOverlay(m){
+  const a=svgMatrix(m);
+  fly.setAttribute('transform',a);
+  if(byId('showMesh').checked)mesh.setAttribute('transform',a);
+}
+function description(i) {
+  const f=data.moves[i].flip;
+  const [a,,c,,x,y]=charts[i];
+  const theta=(Math.round(Math.atan2(c,a)*180/Math.PI)+360)%360;
+  const s=[];
+  if(f)s.push('先关于横轴反射');
+  if(theta)s.push('绕原点逆时针转 '+theta+'°');
+  const shift=Math.hypot(x,y);
+  if(shift>1e-8)s.push('再平移向量 ('+[x,y].map(n=>Math.abs(n)<1e-8?'0':String(+n.toFixed(5))).join(', ')+')');
+  return s.length?'从原型到本份，'+s.join('，')+'。':'这是原型。选择其他编号，观察所有小块同时移动并到达相应位置。';
+}
+function redraw() {
+  const i=selected;
+  mark(byId('reset'),i<0);
+  art.classList.toggle('inspect',i>=0);
+  Array.from(art.children).forEach((p,j)=>p.classList.toggle('chosen',i===j));
+  Array.from(colors.children).forEach((b,j)=>mark(b,i===j));
+  guide.setAttribute('d',byId('showGuide').checked?shapes:'');
+  fly.setAttribute('d',i>=0?shapes:'');fly.setAttribute('fill',record.colors[Math.max(i,0)]);
+  mesh.setAttribute('d',byId('showMesh').checked?(i>=0?net:record.mesh):'');
+  setOverlay(charts[Math.max(i,0)]);
+  byId('dot').style.background=i<0?'var(--accent)':record.colors[i];
+  byId('name').textContent=i<0?'一个原型，整体移动':'第 '+(i+1)+' 份'+(i===0?'  ·  原型':data.moves[i].flip?'  ·  含翻面':'  ·  保持朝向');
+  byId('explain').textContent=i<0?(data.n===10?'先生成两份，再用半周旋转和横轴反射补全八份。':'先生成两份，再用四分之一周旋转和斜轴反射补全十六份。'):description(i);
+  byId('formula').textContent=i<0?'':(i===0?'':i%2===1?'平移量以外接圆半径为单位，最多显示 5 位小数。':'');
+}
+function rotate(m,t){
+  const u=Math.cos(t),v=Math.sin(t),[a,b,c,d,x,y]=m;
+  return [u*a-v*c,u*b-v*d,v*a+u*c,v*b+u*d,u*x-v*y,v*x+u*y];
+}
+function blend(i,j,u) {
+  const a=charts[i],b=charts[j];
+  if(data.moves[i].flip!==data.moves[j].flip){
+    // Orthographic projection of a rigid 3D half-turn about a mirror line.
+    const t=(1-Math.cos(Math.PI*u))/2;
+    return a.map((x,r)=>(1-t)*x+t*b[r]);
+  }
+  const delta=Math.atan2(b[2]*a[0]-a[2]*b[0],a[0]*b[0]+a[2]*b[2]);
+  // Interpolate the offsets in one co-rotating basis. The endpoint copies
+  // are in the unit disk, so convexity keeps every moving vertex in it too.
+  const back=rotate(b,-delta),c=a.slice();
+  c[4]=(1-u)*a[4]+u*back[4]; c[5]=(1-u)*a[5]+u*back[5];
+  return rotate(c,delta*u);
+}
+function show(i,animate=true) {
+  cancelAnimationFrame(frame);clearTimeout(timer);
+  const old=selected<0?0:selected;
+  selected=i;redraw();
+  const nextAuto=()=>{if(playing)timer=setTimeout(()=>show((i+1)%data.k),reduced.matches?1200:780)};
+  if(i<0||i===old||!animate||reduced.matches){nextAuto();return}
+  const begin=performance.now();
+  const flip=data.moves[i].flip!==data.moves[old].flip;
+  function tick(t){
+    const f=Math.max(0,Math.min(1,(t-begin)/(flip?1120:960)));
+    const u=f*f*(3-2*f);
+    setOverlay(blend(old,i,u));
+    if(f<1)frame=requestAnimationFrame(tick);
+    else{setOverlay(charts[i]);nextAuto()}
+  }
+  tick(begin);
+}
+function choose(i){stop();show(i)}
+function playLabel(){
+  byId('play').querySelector('span').textContent=playing?'停止播放':'播放移动';
+  byId('playIcon').setAttribute('d',playing?'M8 5V19M16 5V19':'M6 4 19 12 6 20Z');
+}
+function stop(){
+  playing=false;cancelAnimationFrame(frame);clearTimeout(timer);playLabel();
+  if(selected>=0 && charts)setOverlay(charts[selected]);
+}
+byId('play').onclick=()=>{
+  if(playing){stop();return}
+  playing=true;playLabel();show((selected+1)%data.k);
+};
+byId('next').onclick=()=>choose((selected+1)%data.k);
+byId('prev').onclick=()=>choose((Math.max(0,selected)-1+data.k)%data.k);
+byId('reset').onclick=()=>choose(-1);
+byId('showMesh').onchange=byId('showGuide').onchange=()=>{stop();redraw()};
+byId('download').onclick=()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download=record.file;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+// Functions here are only for rendering. The theorems quantify over real parameters.
+const variableCase = cases[12];
+const unitLength = (2-Math.sqrt(3))/Math.sqrt(6);
+const familyData = variableCase.family;
+const inPlane = ([a,b,c,d])=>[(a+b*Math.sqrt(3))/24,(c+d*Math.sqrt(3))/24];
+const toMap = m=>[...m.matrix.map(([a,b])=>(a+b*Math.sqrt(3))/2),...inPlane(m.offset).map(x=>x/2)];
+const familyMaps = variableCase.cert.moves.map(toMap);
+const applyMap = ([a,b,c,d,u,v],[x,y])=>[a*x+b*y+u,c*x+d*y+v];
+const reflect = p=>applyMap(familyMaps[12],p);
+const [A0,B0,C0,D0,E0,F0] = familyData.vertices.map(inPlane);
+const toward = (p,t)=>p.map((x,i)=>C0[i]+t*(x-C0[i]));
+const familyRings = variableCase.rings.map(r=>r.map(inPlane));
+const pathOf = p=>'M'+p.map(([x,y])=>x.toFixed(14)+','+(-y).toFixed(14)).join('L')+'Z';
+const farRings = familyRings.filter((r,i)=>i!==3).map(pathOf).join('');
+function cubeScales([u,v]) {
+  return [(1+v)/16, (5+u)/16];
+}
+function newShape(scales, many, cube=false) {
+  const edge=[B0,A0,D0,E0,F0,C0], chips=[];
+  let last=0;
+  for (const t of scales) {
+    const lo=last?(cube?1/4:many?(t+last)/2:0):0;
+    const p=toward(B0,t), q=toward(D0,t);
+    if(lo>0) {
+      const b=toward(B0,lo), d=toward(D0,lo);
+      edge.push(b,d,q,p);chips.push([b,p,q,d]);
+    } else {
+      edge.push(q,p);chips.push([C0,p,q]);
+    }
+    last=t;
+  }
+  const transferred=chips.map(r=>r.map(reflect));
+  return {shape:farRings+pathOf(edge)+transferred.map(pathOf).join(''),edge,chips,transferred};
+}
+function familyFocus(t) {
+  const b=toward(B0,t), d=toward(D0,t);
+  return C0.map((x,i)=>(x+b[i]+d[i])/3);
+}
+// The window theorem uses the disk of radius L/12 around the point below.
+const diskCenter=reflect(C0.map((x,i)=>.6*x+.3*B0[i]+.1*D0[i]));
+const partnerPoint=p=>reflect(p).map((x,i)=>C0[i]+reflect(C0)[i]-x);
+const halfWidth=1/160;
+const sizeN=9;
+const shapeUnit=1/(32768*9);
+const startPattern=['.........','.##...##.','####.####','#########','#########','.#######.','..#####..','...###...','....#....'];
+function cellRings(rows){
+  const half=halfWidth, n=rows.length, shapes=[];
+  const point=(x,y)=>[diskCenter[0]+half*(2*x/n-1),diskCenter[1]+half*(1-2*y/n)];
+  rows.forEach((row,y)=>{
+    for(const {index:x,0:text} of row.matchAll(/#+/g)){
+      const end=x+text.length;
+      shapes.push([point(x,y),point(end,y),point(end,y+1),point(x,y+1)]);
+    }
+  });
+  return shapes;
+}
+function drawDiamond(i,value){
+  const s=(3*i+1+value)*shapeUnit;
+  const x=diskCenter[0]+20*i/(8192*3), y=diskCenter[1];
+  return [[x-s,y],[x,y-s],[x+s,y],[x,y+s]];
+}
+function stamped(rings){
+  const transferred=[...rings,...rings.map(poly=>poly.map(partnerPoint))];
+  const chips=transferred.map(poly=>poly.map(reflect));
+  return {chips,transferred,inserts:transferred.map(pathOf).join(''),
+    shape:familyRings.concat(chips,transferred).map(pathOf).join('')};
+}
+
+const familyBoard=byId('familyArt'),zoomNodes=[byId('zoomA'),byId('zoomB')];
+let preset='single',focusMode=0,desired=[.015,.032,.048];
+function svgEl(parent,name,attr) {
+  const el=document.createElementNS(svgNS,name);
+  for(const key in attr)el.setAttribute(key,String(attr[key]));
+  parent.append(el);return el;
+}
+function familyLayers(parent,main) {
+  return familyMaps.map((m,i)=>svgEl(parent,'path',{
+    transform:svgMatrix(m), fill:variableCase.colors[i], stroke:'var(--paper)',
+    'stroke-linejoin':'round','stroke-width':main ? .0017 : .00048
+  }));
+}
+const mainLayers=familyLayers(familyBoard,true);
+const smallLayers=familyLayers(byId("smallArt"),true);
+const zoomLayers=zoomNodes.map(node=>familyLayers(node,false));
+const pairBox=byId('pairList');
+function swatch(p,i) {
+  const dot=document.createElement('span');
+  dot.className='swatch';dot.style.setProperty('--part',variableCase.colors[i]);p.append(dot);
+}
+familyData.partner.forEach((j,i)=>{
+  if(j<=i)return;
+  const p=document.createElement('span');pairBox.append(p);
+  swatch(p,i);p.append(document.createTextNode((i+1)+' ↔ '+(j+1)));swatch(p,j);
+});
+document.querySelector('.s1').style.setProperty('--part',variableCase.colors[0]);
+document.querySelector('.s13').style.setProperty('--part',variableCase.colors[12]);
+const refRings=zoomNodes.map(node=>svgEl(node,"path",{fill:"none",stroke:"var(--ink)"}));
+let optimal=true, twins=false;
+const pixels=byId('pixels'),pixelButtons=[],paint=[...startPattern].map(x=>Array.from(x));
+let brush=null;
+const rowsOfInk=()=>paint.map(row=>row.join(''));
+function pixel(x,y,next){
+  if(x<0||x>=sizeN||y<0||y>=sizeN||paint[y][x]===next)return false;
+  paint[y][x]=next;
+  mark(pixelButtons[y*sizeN+x],next==='#');
+  return true;
+}
+function fillInk(make){
+  for(let y=0;y<sizeN;y++)for(let x=0;x<sizeN;x++)pixel(x,y,make(x,y)?'#':'.');
+  familyDraw();
+}
+for(let y=0;y<sizeN;y++)for(let x=0;x<sizeN;x++){
+  const b=document.createElement('button');
+  b.type='button';b.tabIndex=x+y===0?0:-1;
+  b.setAttribute('aria-label','第 '+(y+1)+' 行，第 '+(x+1)+' 列');
+  mark(b,paint[y][x]==='#');
+  b.onkeydown=e=>{
+    const step={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+    if(!step)return;
+    e.preventDefault();b.tabIndex=-1;
+    const next=pixelButtons[((y+step[1]+sizeN)%sizeN)*sizeN+(x+step[0]+sizeN)%sizeN];
+    next.tabIndex=0;next.focus();
+  };
+  b.onclick=e=>{if(e.detail===0){pixel(x,y,paint[y][x]==='#'?'.':'#');familyDraw()}};
+  pixels.append(b);pixelButtons.push(b);
+}
+function penPosition(e){
+  const box=pixels.getBoundingClientRect();
+  return [Math.floor((e.clientX-box.left)*sizeN/box.width),Math.floor((e.clientY-box.top)*sizeN/box.height)];
+}
+pixels.onpointerdown=e=>{
+  if(e.button!==0||brush)return;
+  const [x,y]=penPosition(e);
+  if(!paint[y]?.[x])return;
+  e.preventDefault();pixels.setPointerCapture(e.pointerId);
+  brush={id:e.pointerId,ink:paint[y][x]==='#'?'.':'#',x,y};
+  pixel(x,y,brush.ink);familyDraw();
+};
+pixels.onpointermove=e=>{
+  if(!brush||e.pointerId!==brush.id)return;
+  const [x,y]=penPosition(e);
+  if(!paint[y]?.[x])return;
+  let change=false;
+  const dx=x-brush.x,dy=y-brush.y,n=Math.max(Math.abs(dx),Math.abs(dy));
+  for(let i=1;i<=n;i++)change=pixel(Math.round(brush.x+i*dx/n),Math.round(brush.y+i*dy/n),brush.ink)||change;
+  brush.x=x;brush.y=y;
+  if(change)familyDraw();
+};
+pixels.onpointerup=pixels.onpointercancel=pixels.onlostpointercapture=()=>{brush=null};
+byId('heart').onclick=()=>fillInk((x,y)=>startPattern[y][x]==='#');
+byId('clearInk').onclick=()=>fillInk(()=>false);
+byId('dotGrid').onclick=()=>fillInk((x,y)=>x===y||x+y===8);
+byId('ring').onclick=()=>fillInk((x,y)=>[2,3].includes(Math.max(Math.abs(x-4),Math.abs(y-4))));
+byId('twinView').onclick=()=>{twins=!twins;familyDraw()};
+byId('saveInk').onclick=()=>{
+  const url=URL.createObjectURL(new Blob([rowsOfInk().join('\n')+'\n'],{type:'text/plain;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='pattern.txt';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+};
+byId('freeAlign').onclick=()=>{optimal=true;familyDraw()};
+byId('fixedAlign').onclick=()=>{optimal=false;familyDraw()};
+
+let referencePoint=[.25,.75];
+function cubePoint(){return ['outerScale','innerScale'].map(id=>byId(id).valueAsNumber/100)}
+function drawCubeReadout([u,v]){
+  const [a,b]=referencePoint;
+  const d=Math.max(Math.abs(u-a),Math.abs(v-b));
+  byId('outerValue').textContent=u.toFixed(2);
+  byId('innerValue').textContent=v.toFixed(2);
+  byId('outerScale').setAttribute('aria-valuetext',u.toFixed(2));
+  byId('innerScale').setAttribute('aria-valuetext',v.toFixed(2));
+  byId('refPoint').textContent='参照 ('+a.toFixed(2)+', '+b.toFixed(2)+')';
+  byId('refDistance').textContent=d?d.toFixed(2)+' ε ≈ '+(optimal?
+    (d*shapeUnit*1e6).toFixed(3)+' × 10⁻⁶':(d*unitLength/16).toFixed(6)):'0';
+  mark(byId('freeAlign'),optimal);mark(byId('fixedAlign'),!optimal);
+  byId('distanceKind').textContent=optimal?'最小 Hausdorff 距离':'Hausdorff 距离';
+  byId('labU').textContent=optimal?'标记 1':'外层';
+  byId('labV').textContent=optimal?'标记 2':'内层';
+}
+function familyDraw(){
+  const cube=preset==='cube',many=preset==='bands', t=byId('scale').valueAsNumber/100;
+  const scales=cube?cubeScales(cubePoint()):many?desired.map(x=>x/unitLength):[t];
+  if(cube)drawCubeReadout(cubePoint());
+  const ink=preset==='pattern', marks=cube&&optimal;
+  const extra=ink||marks;
+  const outer=cube?3/8:scales[scales.length-1]||.4;
+  const r=extra?stamped(ink?cellRings(rowsOfInk()):cubePoint().map((v,i)=>drawDiamond(i,v))):newShape(scales,many,cube);
+  const whole=familyRings.map(pathOf).join('');
+  let center=familyFocus(outer), points=[center,reflect(center)], magnify=points;
+  if(extra){
+    let q=diskCenter;
+    if(ink&&twins)q=diskCenter.map((x,i)=>(x+partnerPoint(diskCenter)[i])/2);
+    points=[reflect(q),q];
+    magnify=marks?[reflect(diskCenter),[diskCenter[0]+20/(8192*3),diskCenter[1]]]:points;
+  }
+  mark(byId('twinView'),twins);
+  byId('paintCount').textContent='已涂 '+paint.flat().filter(x=>x==='#').length+' / 81 格';
+  byId('aLab').textContent=marks?'标记 1 的切口':'第 1 份移出';
+  byId('bLab').textContent=marks?'标记 2 的原图':'第 13 份移出';
+  byId('sValue').textContent=t.toFixed(2);
+  byId('diameter').textContent='≈ '+(unitLength*t).toFixed(6);
+  byId('scale').setAttribute('aria-valuetext',t.toFixed(2));
+  byId('oneTools').hidden=many||cube||ink;byId('stampTools').hidden=!ink;byId('manyTools').hidden=!many;byId('cubeTools').hidden=!cube;
+  mark(byId('stampCut'),ink);mark(byId('oneCut'),!many&&!cube&&!ink);mark(byId('manyCuts'),many);mark(byId('cubeCut'),cube);
+  mark(byId('fFocus'),focusMode===1);mark(byId('fSolo'),focusMode===2);
+  byId('pointers').replaceChildren();
+  mainLayers.forEach((el,i)=>{
+    const visible=!focusMode||i===0||(focusMode===1&&i===12);
+    el.setAttribute('fill',visible?variableCase.colors[i]:'var(--fill)');
+    el.setAttribute('d',extra?whole:r.shape);
+    const insert=smallLayers[i];
+    insert.setAttribute('fill',visible?variableCase.colors[i]:'var(--fill)');
+    insert.setAttribute('stroke','none');
+    insert.setAttribute('d',r.inserts||'');
+  });
+  points.forEach(([x,y],idx)=>{
+    const tipX=idx===0?-.985:.544,tipY=idx===0?-.906:-1.035;
+    const k=.062/Math.hypot(tipX-x,tipY+y);
+    const g=byId('pointers');
+    const line={stroke:'var(--ink)','stroke-width':.0048,fill:'none'};
+    svgEl(g,'path',{d:'M'+(x+k*(tipX-x))+','+(-y+k*(tipY+y))+'L'+tipX+','+tipY,...line});
+    svgEl(g,'circle',{cx:x,cy:-y,r:.062,stroke:'var(--paper)','stroke-width':.012,fill:'none'});
+    svgEl(g,'circle',{cx:x,cy:-y,r:.062,...line});
+    svgEl(g,'circle',{cx:tipX,cy:tipY,r:.058,fill:'var(--ink)'});
+    const text=svgEl(g,'text',{x:tipX,y:tipY+.025,'text-anchor':'middle','font-size':.069,'font-weight':600,fill:'var(--paper)'});
+    text.textContent=idx?'B':'A';
+    const w=ink?(twins?.061:.030):marks?(idx?20:8)*shapeUnit:
+      cube?.084:many?Math.max(.00000001,outer*unitLength*2.25):.111;
+    const h=w/1.55;
+    const [cx,cy]=magnify[idx];
+    zoomNodes[idx].setAttribute('viewBox',[cx-w/2,-cy-h/2,w,h].join(' '));
+    const ring=refRings[idx];
+    ring.setAttribute('d',marks?pathOf(drawDiamond(idx,referencePoint[idx]).map(p=>idx?p:reflect(p))):'');
+    ring.setAttribute('stroke','var(--paper)');
+    ring.setAttribute('stroke-width',w*.010);
+    ring.setAttribute('stroke-dasharray',[w*.025,w*.015].join(' '));
+    zoomLayers[idx].forEach((el,i)=>{
+      el.setAttribute('d',r.shape);
+      el.setAttribute('fill-rule','evenodd');
+      el.setAttribute('stroke-width',ink?0:w*.0035);
+      el.setAttribute('fill',i===0||i===12?variableCase.colors[i]:'var(--fill)');
+    });
+  });
+  byId('fNote').textContent=ink?
+    '图案可以有孔，也可以分成几块。改动一格，整份有四格的面积发生变化。所有图案都沿用相同的 16 个等距变换。':marks?
+    '放大图的虚线标出参照轮廓。ε = 1/294912。两份即使允许任意平移、旋转和翻面，最小距离仍等于两项改变量绝对值中的较大者。':cube?
+    '每份 12 个连通块，25 个三角形。滑杆以 ε = L/16 为单位。原型与参照的距离，恰好等于两项参数改变量的绝对值中较大的一个。':many?
+    (scales.length?
+      '每份有 '+(10+scales.length)+' 个连通块，去掉边界后的分支数相同。每个指定直径恰好出现一次，其余直径均不小于阈值。每份可剖成 '+(17+4*scales.length)+' 个三角形。':
+      '空集对应基础构造。每份有 10 个连通块，所有直径均不小于阈值，可剖成 17 个三角形。'):
+    '放大图中，两处小三角形互换了颜色。每份有 11 个内部连通分支，可以剖成 21 个闭三角形。';
+}
+byId('fFocus').onclick=()=>{focusMode=focusMode===1?0:1;familyDraw()};
+byId('fSolo').onclick=()=>{focusMode=focusMode===2?0:2;familyDraw()};
+byId('oneCut').onclick=()=>{preset='single';familyDraw()};
+byId('manyCuts').onclick=()=>{preset='bands';familyDraw()};
+byId('cubeCut').onclick=()=>{preset='cube';familyDraw()};
+byId('stampCut').onclick=()=>{preset='pattern';familyDraw()};
+byId('refHere').onclick=()=>{referencePoint=cubePoint();familyDraw()};
+byId('outerScale').oninput=byId('innerScale').oninput=familyDraw;
+byId('scale').oninput=familyDraw;
+function parseSizes(str){
+  if(['∅','{}','[]'].includes(str.trim()))return [];
+  const parts=str.trim().split(/[\s,，、;；]+/).filter(Boolean);
+  if(!parts.length)throw Error('请填写直径。空集请填 {}。');
+  const vals=parts.map(v=>/^\+?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v)?Number(v):NaN);
+  if(vals.some(v=>!(v>0 && v<unitLength/2)))throw Error('请检查数值，应在 0 与约 0.0546949 之间。');
+  const sizes=Array.from(new Set(vals)).sort((a,b)=>a-b);
+  if(sizes.some((v,i)=>v-(i===0?0:sizes[i-1])<1e-10))throw Error('这些数太小或太接近，超出图示精度。数学定理仍然适用。');
+  return sizes;
+}
+byId('manyTools').onsubmit=event=>{
+  event.preventDefault();
+  try{
+    desired=parseSizes(byId('sizes').value);
+    byId('errors').textContent='';byId('sizes').removeAttribute('aria-invalid');
+    byId('sizes').value=desired.length?desired.join(', '):'∅'; familyDraw();
+  }catch(e){byId('errors').textContent=e.message;byId('sizes').setAttribute('aria-invalid','true')}
+};
+function view(n){
+  const f=n===0;
+  byId('fixedView').hidden=f;byId('family').hidden=!f;
+  if(f){
+    stop();
+    document.querySelectorAll('[data-n]').forEach(b=>mark(b,Number(b.dataset.n)===0));
+    document.title='正十二边形的无穷种十六等分 · 全等分割';
+    familyDraw();
+  }else start(n);
+}
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>view(Number(b.dataset.n)));
+if(location.hash==='#cube'){preset='cube';optimal=false}
+if(location.hash==='#align')preset='cube';
+if(location.hash==='#pattern')preset='pattern';
+if(location.hash==='#bands')preset='bands';
+view(location.hash==='#10'?10:location.hash==='#12'?12:0);
+
+</script>
+</body>
+</html>
