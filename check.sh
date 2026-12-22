@@ -22,6 +22,7 @@ python3 tools/islands.py 1/4 1/6 1/4 1/20
 python3 tools/islands.py 1/100000 33333/100000 1/100000
 python3 tools/build_viewer.py --check
 python3 tools/path_viewer.py --check
+python3 tools/gallery.py --check
 if [ ! -f .lake/packages/mathlib/.lake/build/lib/lean/Mathlib/Analysis/Convex/Measure.olean ]; then
     MATHLIB_NO_CACHE_ON_UPDATE=1 lake exe cache get \
         Mathlib.Analysis.Convex.PathConnected \
