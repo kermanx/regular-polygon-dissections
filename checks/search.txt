@@ -1,0 +1,10 @@
+10 sides, 122 coarse and 242 refined lines.
+1573 unknowns, 1574 exact-one equations.
+First exact cover found with 276 cells.
+All 47 supporting lines on the coarse grid. Exact areas agree.
+Supplied solution also satisfies every equation, with 272 cells.
+12 sides, 88 coarse and 184 refined lines.
+580 unknowns, 453 exact-one equations.
+First exact cover found with 67 cells.
+All 25 supporting lines on the coarse grid. Exact areas agree.
+Supplied solution also satisfies every equation, with 68 cells.

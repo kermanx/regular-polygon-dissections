@@ -1,0 +1,2 @@
+Original data at 9b80273, SHA-256 a9b7c71e9061de687322590558eaf7d9e2cffd1e996ed5fb15db1e1328a277b8
+62 convex atoms, 14 closed components, 27 interior components.
