@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>全等分割 · 正多边形</title>
+<style>
+:root{--paper:#faf9f5;--ink:#183539;--dim:#526768;--rule:#d9ded8;--accent:#14665f;--quiet:#edf1eb;--fill:#e0e4df;--panel:#fffefa;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:"SF Mono","Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);margin:0;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit;accent-color:var(--accent)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:transparent;cursor:pointer;border:1px solid var(--rule);border-radius:7px;min-height:41px;padding:7px 14px;line-height:1.25;font-weight:500}
+button:disabled{opacity:.43;cursor:default}
+button:hover:enabled{background-color:var(--quiet)}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #0d8f91;outline-offset:3px}
+button svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,h3,p,figure,figcaption,dl,dd{margin:0}
+strong{font-weight:600} a{color:var(--accent);text-underline-offset:3px}
+.wrap{max-width:1330px;margin:0 auto;padding:0 clamp(20px,4.6vw,72px)}
+.bar{display:flex;align-items:center;justify-content:space-between;min-height:83px;border-bottom:1px solid var(--rule);gap:18px;flex-wrap:wrap}
+.brand{font-size:17px;font-weight:600;letter-spacing:.075em;display:flex;align-items:center;gap:12px}
+.brand svg{width:32px;height:32px}
+.tabs{display:flex;background:#e9ede8;padding:4px;border-radius:10px;gap:2px;font-size:14px}
+.tabs button{border:0;min-height:34px;padding:7px 19px;color:var(--dim)}
+.tabs button[aria-pressed=true]{color:var(--ink);background:var(--panel);box-shadow:0 1px 3px #203c321d;font-weight:600}
+.main{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(335px,.95fr);align-items:center;gap:clamp(22px,5vw,80px);padding:clamp(24px,3.7vw,55px) 0 34px}
+figure{min-width:0;text-align:center}
+#board{display:block;margin:auto;width:100%;max-width:min(680px,76vh);height:auto;overflow:visible;touch-action:manipulation}
+#art path{cursor:pointer;transition:opacity .15s ease;stroke:var(--paper);stroke-width:.0022;stroke-linejoin:round}
+#art.inspect path:not(.chosen){fill:var(--fill)}
+#art.inspect .chosen{fill:var(--panel);stroke:var(--paper)}
+#art path:hover{opacity:.72}
+#motion,#mesh,#guide{pointer-events:none;stroke-linejoin:round}
+#motion{stroke:var(--ink);stroke-width:.0029}
+#guide{fill:none;stroke:var(--ink);stroke-opacity:.7;stroke-width:.003;stroke-dasharray:.010 .009}
+#mesh{fill:none;stroke:var(--ink);stroke-width:.0025;stroke-opacity:.65}
+figcaption{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px 24px;color:var(--dim);font-size:13px;margin:13px auto 0}
+label{cursor:pointer;display:flex;align-items:center;gap:7px;min-height:34px}
+input[type=checkbox]{width:16px;height:16px;margin:0}
+.lead{font-weight:600;line-height:1.32;font-size:clamp(24px,2.65vw,37px);letter-spacing:-.025em}
+.intro{font-size:15px;max-width:30em;color:var(--dim);margin:12px 0 22px}
+.metric{display:flex;align-items:center;gap:clamp(18px,2.7vw,53px);padding:16px 0 19px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:20px;font-variant-numeric:tabular-nums}
+.metric dt{color:var(--dim);font-size:13px}
+.metric dd{font-size:27px;line-height:1.23;font-weight:550;letter-spacing:-.03em;margin:3px 0}
+.metric dd small{font-size:14px;font-weight:400;padding-left:4px}
+.select{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.select strong{font-size:15px}
+.reset{color:var(--accent);font-size:13px;min-height:30px;padding:4px 9px;border-color:transparent}
+.reset[aria-pressed=true]{background:var(--quiet);border-color:#cad9d4}
+#colors{display:grid;gap:7px;grid-template-columns:repeat(8,minmax(0,1fr))}
+#colors button{font-variant-numeric:tabular-nums;font-family:var(--mono);padding:0;min-height:38px;background:var(--part);border:1px solid #19363a10;border-radius:6px;font-size:13px;font-weight:600}
+#colors button:hover,#colors button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--paper),0 0 0 4px var(--ink)}
+.actions{display:flex;gap:9px;margin:18px 0}
+.actions button{font-size:14px}
+.btnPlay{background:var(--accent);border-color:var(--accent);color:#fff;flex:1;min-height:46px}
+.btnPlay:enabled:hover{background:#0d544f}
+.action{padding:7px 13px}
+.info{padding:14px 16px;background:var(--quiet);border-radius:8px;min-height:115px}
+.info h2{display:flex;align-items:center;font-size:14px;gap:9px;font-weight:600;line-height:1.55}
+#dot{background:var(--accent);width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.info p{font-size:14px;color:var(--dim);margin-top:6px;line-height:1.75}
+.info .formula{font-family:var(--mono);letter-spacing:-.015em;font-size:13px;line-height:1.5;margin-top:5px;overflow-wrap:anywhere;color:var(--ink)}
+#proof{border-top:1px solid var(--rule);padding-bottom:12px}
+details{border-bottom:1px solid var(--rule);padding:0}
+summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 0;font-size:16px;font-weight:550;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';font:400 22px var(--sans);color:var(--dim)}
+details[open] summary::after{content:'−'}
+.detail-body{padding:0 0 26px;color:var(--dim)}
+.detail-body p{max-width:65em;margin-bottom:10px}
+.detail-body strong{color:var(--ink)}
+.key{font-family:var(--mono);display:inline-block;overflow-wrap:anywhere;font-size:13px;color:var(--ink)}
+.formrow{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.tablewrap{overflow:auto;border-radius:8px;background:var(--panel);border:1px solid var(--rule)}
+table{border-spacing:0;border-collapse:collapse;text-align:left;font:14px/1.65 var(--mono);width:100%;color:var(--ink)}
+td,th{font-weight:400;padding:8px 17px;white-space:nowrap}
+th{background:var(--quiet);font-family:var(--sans);font-weight:550}
+td{border-top:1px solid #e7ebe6}
+tbody tr:first-child td{border-top:1px solid #b7c8c0}
+tbody:hover{background:#f4f6f3}
+.foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--dim);padding:18px 0 36px}
+.check{display:inline-flex;align-items:center;gap:7px}
+.check svg{width:16px;height:16px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linejoin:round}
+@media(max-width:910px){.wrap{padding:0 24px}.main{gap:24px;grid-template-columns:minmax(0,1.16fr) minmax(304px,1fr)}.metric{gap:16px}.intro{font-size:14px}.metric dd{font-size:23px}#colors{gap:6px}.actions button{padding:8px 9px}}
+@media(max-width:740px){.wrap{padding:0 18px}.bar{min-height:68px;gap:8px}.brand{font-size:15px;gap:8px}.brand svg{width:25px;height:25px}.tabs button{padding:6px 12px;font-size:13px}.main{display:flex;flex-direction:column;padding:20px 0 22px;gap:0;align-items:stretch}.controls{display:contents}.lead{order:1;text-align:center;font-size:24px}.intro{order:2;margin:6px auto 12px;text-align:center;max-width:29em;font-size:14px}figure{order:3}#board{max-width:min(450px,57vh)}figcaption{margin-top:5px;gap:5px 22px}.metric{order:7;justify-content:space-around;margin:17px 0 0;border-bottom:none;padding-bottom:0}.metric dd{font-size:22px}.select{order:4;margin:10px 0 8px}#colors{order:5}.actions{order:6;margin:13px 0 0}.info{order:8;margin-top:16px;min-height:0}#colors button{min-height:38px}.action{min-width:50px}td,th{padding:8px 12px}}
+@media(max-width:365px){.actions{gap:5px}.actions button{padding:7px 6px;gap:3px;font-size:13px;white-space:nowrap}.actions button svg{width:15px}.bar{justify-content:center;padding:12px 0}.brand{display:none}.metric{gap:9px}.metric dt{font-size:12px}#colors{gap:5px}.tabs{width:100%}.tabs button{flex:1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.tabs,.actions,.select,#colors,figcaption{display:none}.main{display:block}.info{margin-top:15px}.lead{margin-top:24px}.metric{margin-bottom:10px}#board{max-width:13cm}.foot{padding:0}.wrap{padding:0}.bar{min-height:52px}}
+.to-path{color:var(--accent);display:inline-flex;align-items:center;justify-content:center;line-height:1.4;padding:6px 14px;text-underline-offset:3px;text-decoration:none;border-radius:8px}
+.to-path:hover{background:var(--panel)}
+@media(max-width:740px){.to-path{font-size:13px;padding:6px 9px}.bar{padding:10px 0;justify-content:center}.tabs{max-width:100%}.tabs button{padding:7px 10px;white-space:nowrap}}
+@media(max-width:533px){.bar{padding:10px 0}.brand{display:none}.tabs{width:100%}.tabs button,.tabs a{flex:auto;padding:7px 4px;font-size:13px;white-space:nowrap}}
+@media(max-width:365px){.tabs button,.tabs a{font-size:12px;padding:6px 3px}}
+__FAMILY_CSS__
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="bar">
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#156d81" d="M18 0 33.59 9 18 18 2.41 9Z"/><path fill="#ce6440" d="M33.59 9 33.59 27 18 36 18 18Z"/><path fill="#dab553" d="M18 18 18 36 2.41 27 2.41 9Z"/></svg>全等分割</div>
+<nav class="tabs" aria-label="几何构造"><button type="button" data-n="10">正十边形</button><button type="button" data-n="12">正十二边形</button><button type="button" data-n="0">可调构造</button><a class="to-path" href="connected.html">连通版 ↗</a></nav>
+</header>
+<main>
+__FAMILY_TEMPLATE__
+<div id="fixedView">
+<section class="main">
+<figure>
+<svg id="board" viewBox="-1.045 -1.045 2.09 2.09" role="img" aria-labelledby="desc"><title id="desc">正多边形的全等分割</title>
+<g id="art"></g><path id="guide"></path><path id="motion"></path><path id="mesh"></path></svg>
+<figcaption>
+<label><input type="checkbox" id="showMesh">三角剖分</label>
+<label><input type="checkbox" id="showGuide">原型轮廓</label>
+</figcaption>
+</figure>
+<section class="controls" aria-label="全等变换">
+<h1 class="lead" id="headline"></h1>
+<p class="intro">同色的所有小块合起来算一份。点选颜色，观察整份图形如何移动到另一个位置。</p>
+<dl class="metric">
+<div><dt>全等份数</dt><dd id="quantity"></dd></div>
+<div><dt>每份内部连通分支</dt><dd id="count"></dd></div>
+<div><dt>每份三角形</dt><dd id="triangles"></dd></div>
+</dl>
+<div class="select"><strong>选择一份</strong><button id="reset" class="reset" type="button" aria-pressed="true">显示全部</button></div>
+<div id="colors" role="group" aria-label="按编号选择一份"></div>
+<div class="actions">
+<button type="button" class="action" id="prev" aria-label="上一份"><svg viewBox="0 0 24 24"><path d="M15 5 8 12 15 19"/></svg>上一份</button>
+<button type="button" class="btnPlay" id="play"><svg viewBox="0 0 24 24"><path id="playIcon" d="M6 4 19 12 6 20Z"/></svg><span>播放移动</span></button>
+<button type="button" class="action" id="next" aria-label="下一份">下一份<svg viewBox="0 0 24 24"><path d="M9 5 16 12 9 19"/></svg></button>
+</div>
+<section class="info" aria-live="polite" aria-atomic="true"><h2><span id="dot"></span><span id="name"></span></h2><p id="explain"></p><p id="formula" class="formula"></p></section>
+</section>
+</section>
+<section id="proof" aria-label="构造与证明">
+<details id="how"><summary>如何从一份生成整幅图</summary><div class="detail-body">
+<p id="method"></p><p id="method2"></p>
+<p>播放时，镜像变换用整份图形在三维空间翻面的正投影表示。中间帧只演示移动过程。所有到达的位置都来自证书中的刚体变换。</p>
+</div></details>
+<details id="coords"><summary>原型的精确坐标</summary>
+<div class="detail-body">
+<div class="formrow"><div><p id="coordRule"></p><p>第 1 份为原型。每行给出一个闭三角形的三个顶点，同一分支内的三角形通过公共边相连。</p></div>
+<button type="button" id="download">保存坐标和证书</button></div>
+<div class="tablewrap"><table><thead><tr><th>分支</th><th>三角形</th><th>顶点 A</th><th>顶点 B</th><th>顶点 C</th></tr></thead></table></div>
+</div></details>
+<details id="lean"><summary>Lean 验证了什么</summary><div class="detail-body">
+<p><strong>目标形状</strong>　所有顶点都是单位圆上的等角分点。Lean 证明它们相互不同，恰好是凸包的全部极点，所有边等长。</p>
+<p><strong>整体全等</strong>　每一份都由原型经过一次欧氏平面等距变换得到。同一次变换作用在这一份的所有小块上。Lean 逐项核对了上面的旋转、平移和反射公式。</p>
+<p><strong>拼接完整</strong>　相反方向的公共边相互抵消。对长边与短边相接的地方，证书给出共线分点。通过射线计数与闭集性质，证明合并后恰好覆盖目标，包含边界，任意两份的拓扑内部互不相交。</p>
+<p><strong>面积</strong>　由边界面积为零和刚体变换保面积，进一步证明每一份的面积都正且有限，在两种分割里分别占整体的 1/8 和 1/16。</p>
+<p><strong>连通分支</strong>　共用整条边的相邻三角形能通过边中点连接。不同分支之间若有点接触，证明会检查该点也落在另一份上，因此不属于原型内部。按闭集计数，正十边形每份有 9 个连通块，正十二边形每份有 10 个。去掉边界后，两者分别有 24 和 10 个连通分支。</p>
+<p>可以在随附工程中运行 <span class="key">lake build</span> 和 <span class="key">lake env lean Audit.lean</span> 查看定理与依赖公理。</p>
+<p class="key" id="theorem"></p>
+</div></details>
+</section>
+</div>
+</main>
+<footer class="foot"><span class="check"><svg viewBox="0 0 20 20"><path d="M10 1 18 5 18 13 10 19 2 13 2 5Z"/><path d="M6 10 9 13 14.5 7"/></svg>Lean 4.36.0　·　精确坐标证书</span><span>参照问题　<a href="https://github.com/dtq1997/pentagon-in-four" target="_blank" rel="noopener noreferrer">正五边形的四等分 ↗</a></span></footer>
+</div>
+<script type="application/json" id="certificates">__CERTIFICATES__</script>
+<script>
+'use strict';
+const cases = JSON.parse(document.getElementById('certificates').textContent);
+const byId = id => document.getElementById(id);
+const svgNS = 'http://www.w3.org/2000/svg';
+const art = byId('art'), fly = byId('motion'), mesh = byId('mesh'), guide = byId('guide');
+const colors = byId('colors'), reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+let record, data, charts, shapes, net, selected = -1, playing = false, frame = 0, timer = 0;
+const pair = ([a,b]) => a + b*Math.sqrt(data.d);
+function point(t,den=data.den) {
+  return [pair(t)/den,pair(t.slice(2))*Math.sqrt(pair(data.h)/data.g)/den];
+}
+function transform(m) {
+  const s=Math.sqrt(pair(data.h)/data.g);
+  const [a,b,c,d]=m.matrix.map(q=>pair(q)/data.m);
+  return [a,b/s,c*s,d,...point(m.offset,data.m*data.den)];
+}
+function svgMatrix([a,b,c,d,x,y]) {
+  return 'matrix('+[a,-c,-b,d,x,-y].join(' ')+')';
+}
+function makePath(rings) {
+  return rings.map(r=>'M'+r.map(p=>{const [x,y]=point(p);return x.toFixed(12)+','+(-y).toFixed(12)}).join('L')+'Z').join('');
+}
+function brightness(hex){
+  const values = hex.slice(1).match(/../g).map(h=>parseInt(h,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  return values[0]*.2126+values[1]*.7152+values[2]*.0722;
+}
+function mark(node,chosen){node.setAttribute('aria-pressed',String(chosen))}
+function displayNumber(id,v,unit){byId(id).innerHTML=String(v)+'<small>'+unit+'</small>'}
+function start(n) {
+  stop(); selected=-1;record=cases[n];data=record.cert;charts=data.moves.map(transform);
+  shapes=makePath(record.rings);net=makePath(data.prototype);
+  const ten=n===10;
+  const title=ten?'正十边形的八等分':'正十二边形的十六等分';
+  document.title=title+' · 全等分割';byId('headline').textContent=title;
+  byId('desc').textContent=title+'。每种颜色代表一份，每份有 '+data.groups.length+' 个内部连通分支。';
+  displayNumber('quantity',data.k,'份');displayNumber('count',data.groups.length,'个');displayNumber('triangles',data.prototype.length,'个');
+  document.querySelectorAll('[data-n]').forEach(b=>mark(b,Number(b.dataset.n)===n));
+  byId('method').textContent=ten?
+    '以外接圆半径为 1，圆心为原点。保留原型，再把它绕原点逆时针转 36°，沿与正横轴成 72° 的方向平移 1/2，得到第 2 份。':
+    '以外接圆半径为 1，圆心为原点。保留原型，再把它绕原点逆时针转 30°，向右、向下各平移 1/2，得到第 2 份。';
+  byId('method2').textContent=ten?
+    '将这两份一起绕原点旋转 180°，得到 4 份。把这 4 份关于横轴反射，合起来正好 8 份。':
+    '将这两份一起绕原点依次旋转 90°、180° 和 270°，得到 8 份。把这 8 份关于与正横轴成 15° 的直线反射，合起来正好 16 份。';
+  byId('coordRule').textContent=ten?
+    '四元组 (a, b, c, d) 表示点 ((a + b√5)/16, (c + d√5) sin(π/5)/16)。':
+    '四元组 (a, b, c, d) 表示点 ((a + b√3)/24, (c + d√3)/24)。';
+  byId('theorem').textContent=ten?'Dissections.decagon_in_eight  ·  Decagon.part_components':'Dissections.dodecagon_in_sixteen  ·  Dodecagon.part_components';
+  art.replaceChildren();colors.replaceChildren();
+  charts.forEach((m,i)=>{
+    const p=document.createElementNS(svgNS,'path');
+    p.setAttribute('d',shapes);p.setAttribute('transform',svgMatrix(m));p.setAttribute('fill',record.colors[i]);
+    p.addEventListener('click',()=>choose(i));
+    art.append(p);
+    const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','第 '+(i+1)+' 份');b.textContent=i+1;
+    b.style.setProperty('--part',record.colors[i]);b.style.color=brightness(record.colors[i])>.185?'#102127':'#fff';
+    b.addEventListener('click',()=>choose(i));colors.append(b);
+  });
+  const table=document.querySelector('table');
+  table.querySelectorAll('tbody').forEach(x=>x.remove());
+  let j=0;
+  data.groups.forEach((k,i)=>{
+    const body=table.createTBody();
+    for(let t=0;t<k;t++){
+      const row=body.insertRow();
+      if(!t){const td=row.insertCell();td.textContent=i+1;td.rowSpan=k}
+      row.insertCell().textContent=j+1;
+      data.prototype[j++].forEach(p=>row.insertCell().textContent='('+p.join(', ')+')');
+    }
+  });
+  redraw();
+}
+function setOverlay(m){
+  const a=svgMatrix(m);
+  fly.setAttribute('transform',a);
+  if(byId('showMesh').checked)mesh.setAttribute('transform',a);
+}
+function description(i) {
+  const f=data.moves[i].flip;
+  const [a,,c,,x,y]=charts[i];
+  const theta=(Math.round(Math.atan2(c,a)*180/Math.PI)+360)%360;
+  const s=[];
+  if(f)s.push('先关于横轴反射');
+  if(theta)s.push('绕原点逆时针转 '+theta+'°');
+  const shift=Math.hypot(x,y);
+  if(shift>1e-8)s.push('再平移向量 ('+[x,y].map(n=>Math.abs(n)<1e-8?'0':String(+n.toFixed(5))).join(', ')+')');
+  return s.length?'从原型到本份，'+s.join('，')+'。':'这是原型。选择其他编号，观察所有小块同时移动并到达相应位置。';
+}
+function redraw() {
+  const i=selected;
+  mark(byId('reset'),i<0);
+  art.classList.toggle('inspect',i>=0);
+  Array.from(art.children).forEach((p,j)=>p.classList.toggle('chosen',i===j));
+  Array.from(colors.children).forEach((b,j)=>mark(b,i===j));
+  guide.setAttribute('d',byId('showGuide').checked?shapes:'');
+  fly.setAttribute('d',i>=0?shapes:'');fly.setAttribute('fill',record.colors[Math.max(i,0)]);
+  mesh.setAttribute('d',byId('showMesh').checked?(i>=0?net:record.mesh):'');
+  setOverlay(charts[Math.max(i,0)]);
+  byId('dot').style.background=i<0?'var(--accent)':record.colors[i];
+  byId('name').textContent=i<0?'一个原型，整体移动':'第 '+(i+1)+' 份'+(i===0?'  ·  原型':data.moves[i].flip?'  ·  含翻面':'  ·  保持朝向');
+  byId('explain').textContent=i<0?(data.n===10?'先生成两份，再用半周旋转和横轴反射补全八份。':'先生成两份，再用四分之一周旋转和斜轴反射补全十六份。'):description(i);
+  byId('formula').textContent=i<0?'':(i===0?'':i%2===1?'平移量以外接圆半径为单位，最多显示 5 位小数。':'');
+}
+function rotate(m,t){
+  const u=Math.cos(t),v=Math.sin(t),[a,b,c,d,x,y]=m;
+  return [u*a-v*c,u*b-v*d,v*a+u*c,v*b+u*d,u*x-v*y,v*x+u*y];
+}
+function blend(i,j,u) {
+  const a=charts[i],b=charts[j];
+  if(data.moves[i].flip!==data.moves[j].flip){
+    // Orthographic projection of a rigid 3D half-turn about a mirror line.
+    const t=(1-Math.cos(Math.PI*u))/2;
+    return a.map((x,r)=>(1-t)*x+t*b[r]);
+  }
+  const delta=Math.atan2(b[2]*a[0]-a[2]*b[0],a[0]*b[0]+a[2]*b[2]);
+  // Interpolate the offsets in one co-rotating basis. The endpoint copies
+  // are in the unit disk, so convexity keeps every moving vertex in it too.
+  const back=rotate(b,-delta),c=a.slice();
+  c[4]=(1-u)*a[4]+u*back[4]; c[5]=(1-u)*a[5]+u*back[5];
+  return rotate(c,delta*u);
+}
+function show(i,animate=true) {
+  cancelAnimationFrame(frame);clearTimeout(timer);
+  const old=selected<0?0:selected;
+  selected=i;redraw();
+  const nextAuto=()=>{if(playing)timer=setTimeout(()=>show((i+1)%data.k),reduced.matches?1200:780)};
+  if(i<0||i===old||!animate||reduced.matches){nextAuto();return}
+  const begin=performance.now();
+  const flip=data.moves[i].flip!==data.moves[old].flip;
+  function tick(t){
+    const f=Math.max(0,Math.min(1,(t-begin)/(flip?1120:960)));
+    const u=f*f*(3-2*f);
+    setOverlay(blend(old,i,u));
+    if(f<1)frame=requestAnimationFrame(tick);
+    else{setOverlay(charts[i]);nextAuto()}
+  }
+  tick(begin);
+}
+function choose(i){stop();show(i)}
+function playLabel(){
+  byId('play').querySelector('span').textContent=playing?'停止播放':'播放移动';
+  byId('playIcon').setAttribute('d',playing?'M8 5V19M16 5V19':'M6 4 19 12 6 20Z');
+}
+function stop(){
+  playing=false;cancelAnimationFrame(frame);clearTimeout(timer);playLabel();
+  if(selected>=0 && charts)setOverlay(charts[selected]);
+}
+byId('play').onclick=()=>{
+  if(playing){stop();return}
+  playing=true;playLabel();show((selected+1)%data.k);
+};
+byId('next').onclick=()=>choose((selected+1)%data.k);
+byId('prev').onclick=()=>choose((Math.max(0,selected)-1+data.k)%data.k);
+byId('reset').onclick=()=>choose(-1);
+byId('showMesh').onchange=byId('showGuide').onchange=()=>{stop();redraw()};
+byId('download').onclick=()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download=record.file;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+__FAMILY_JS__
+</script>
+</body>
+</html>

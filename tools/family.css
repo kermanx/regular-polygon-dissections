@@ -1,0 +1,63 @@
+[hidden]{display:none!important}
+.familyPanel{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(366px,1fr);align-items:center;gap:clamp(24px,4vw,54px);padding:clamp(23px,3vw,44px) 0 30px}
+#familyBoard{display:block;width:100%;height:auto;margin:auto;max-width:min(710px,76vh)}
+.familyPlate figcaption{gap:6px;margin-top:8px}
+.familyPlate button{padding:6px 11px;font-size:13px;min-height:36px}
+.familyPlate button[aria-pressed=true],.modes button[aria-pressed=true]{color:var(--accent);font-weight:550;background:#e1efe9;border-color:#8eb9b2}
+.fControls{min-width:0}
+.fIntro .lead{font-size:clamp(22px,2.3vw,34px)}
+.fIntro .intro{margin:8px 0 20px}
+.modes{display:flex;gap:7px;margin-bottom:16px}
+.modes button{flex:1;font-size:14px;padding:7px 9px}
+.fRead,.fTicks,.fEntry{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.fRead,.fTicks,#manyTools{font-size:14px}
+.fRead output{font-family:var(--mono);color:var(--accent);font-size:17px;font-variant-numeric:tabular-nums}
+.fRead label{min-height:26px}.fRead.measure{padding-top:6px}
+.fTicks,#hint,#errors{font-family:var(--mono);font-size:12px;color:var(--dim);line-height:1.55}
+#scale{width:100%;display:block;cursor:pointer;padding:0;margin:0;height:26px}
+#sizes{min-width:0;flex:1;min-height:41px;border-radius:6px;border:1px solid var(--rule);padding:6px 11px;background:var(--panel);font:15px var(--mono)}
+.fEntry button{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+#hint{margin-top:5px}
+#errors{color:#a33120;font-family:var(--sans);font-weight:550}
+.zoomGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px;align-items:center}
+.zoomGrid svg{aspect-ratio:1.55;width:100%;height:auto;background:var(--quiet);display:block;border-radius:8px;overflow:hidden}
+.zoomGrid figcaption{margin-top:5px;gap:7px;font-size:13px;align-items:center}
+.zoomGrid b{font:600 13px var(--mono);color:var(--ink)}
+.swatch{width:10px;height:10px;display:inline-block;border-radius:2px;background:var(--part)}
+#fNote{color:var(--dim);font-size:14px;line-height:1.65;margin-top:13px}
+#fNote strong{font-weight:600;color:var(--ink)}
+.foldout{border-top:1px solid var(--rule)}
+.partners{display:flex;gap:8px 18px;flex-wrap:wrap;padding:3px 0 15px}
+.partners>span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-variant-numeric:tabular-nums}
+@media(max-width:950px){.familyPanel{grid-template-columns:minmax(0,1fr) minmax(312px,1fr);gap:24px}.zoomGrid{gap:8px}.modes button{font-size:13px}}
+@media(max-width:740px){.familyPanel{display:flex;align-items:stretch;flex-direction:column;gap:0;padding-top:17px}.fIntro{order:1;text-align:center}.fIntro .intro{font-size:14px;margin:6px auto 10px}.familyPlate{order:2}.fControls{display:contents}.modes{order:3;margin:14px 0 10px}#oneTools,#manyTools,#cubeTools{order:4}.zoomGrid{order:5;margin-top:12px}#fNote{order:6;margin-top:10px}#familyBoard{max-width:min(430px,51vh)}.brand{display:none}.bar{justify-content:center;min-height:64px}.tabs{flex:1}.tabs button{flex:auto;padding:7px 5px;font-size:13px}#sizes{font-size:16px}.familyPlate button{min-height:38px}.zoomGrid figcaption{font-size:12px;gap:4px}.fRead label{min-height:20px}.fRead.measure{padding-top:2px}}
+@media(max-width:365px){.tabs button{white-space:nowrap;font-size:12px}.fIntro .lead{font-size:20px}.modes button{font-size:12px;padding:7px 3px}.familyPlate button{padding:6px 8px;font-size:12px}.fEntry{gap:5px}}
+
+.cubeRow{display:grid;grid-template-columns:auto minmax(0,1fr) 4.1ch;align-items:center;gap:12px;font-size:14px}
+.cubeRow label{gap:0;min-height:32px}.cubeRow i{padding-left:7px}
+.cubeRow input{width:100%;min-width:0;margin:0;height:28px;cursor:pointer}
+.cubeRow output,.cubeDistance output{color:var(--accent);font:15px var(--mono);text-align:right;white-space:nowrap}
+.cubeDistance,.refRow{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;align-items:center;font-size:14px}
+.refRow{font-size:13px;color:var(--dim);margin:6px 0 9px;line-height:1.4;font-variant-numeric:tabular-nums}
+#refHere{font-size:13px;min-height:31px;padding:5px 9px}
+@media(max-width:380px){.refRow,#refHere{font-size:12px}.cubeDistance,.cubeDistance output{font-size:13px}#refHere{padding:5px 6px}}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.modes button{white-space:nowrap;padding-inline:3px}
+.comparison{display:flex;gap:15px;margin-bottom:10px;align-items:center}
+.comparison button{border:none;border-radius:0;padding:0 2px 4px;min-height:32px;font-size:13px;color:var(--dim);border-bottom:2px solid transparent}
+.comparison button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);font-weight:600}
+.stampBox{display:grid;grid-template-columns:minmax(155px,1.1fr) minmax(142px,1fr);align-items:center;gap:clamp(10px,1.5vw,24px)}
+#pixels{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));border:1px solid #cdd8d7;background:#cdd8d7;gap:1px;touch-action:none;user-select:none;aspect-ratio:1/1;width:100%;max-width:219px;border-radius:5px;overflow:hidden}
+#pixels button{background:var(--panel);border:none;min-height:0;min-width:0;padding:0;border-radius:0;cursor:crosshair;line-height:1}
+#pixels button[aria-pressed=true]{background:#156d81}
+#pixels button:focus-visible{outline:2px solid #fe9d44;outline-offset:-2px}
+@media(hover:hover){#pixels button:hover{box-shadow:inset 0 0 0 2px #da8c41}}
+.stampSide p,.stampSide output{font-size:13px;color:var(--dim);display:block;line-height:1.55}
+.stampSide output{color:var(--accent);font-variant-numeric:tabular-nums}
+.stampActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0}
+.stampActions button{min-height:31px;font-size:13px;padding:5px 2px;line-height:1.1}
+#twinView[aria-pressed=true]{background:#e1efe9;color:var(--accent);border-color:#8eb9b2}
+#saveInk{color:var(--accent)}
+@media(max-width:950px){.stampSide p,.stampSide output,.stampActions button{font-size:12px}}
+@media(max-width:740px){#stampTools{order:4}.stampBox{grid-template-columns:minmax(128px,1.22fr) minmax(137px,1fr)}#pixels{justify-self:center}.stampActions{margin:5px 0}.comparison{margin-bottom:4px}}
+@media(max-width:360px){.stampBox{grid-template-columns:minmax(126px,1fr) minmax(120px,1fr);gap:8px}.stampActions button{font-size:11px}.stampSide p,.stampSide output{line-height:1.35}.modes{gap:4px}}

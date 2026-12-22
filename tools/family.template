@@ -1,0 +1,122 @@
+<section id="family" hidden aria-label="可调的十六等分">
+  <div class="familyPanel">
+    <figure class="familyPlate">
+      <svg id="familyBoard" viewBox="-1.07 -1.12 2.14 2.17" role="img" aria-labelledby="ftitle">
+        <title id="ftitle">可调分割。图中圈出第 1 份和第 13 份交换的两个位置。</title>
+        <g id="familyArt"></g><g id="smallArt" pointer-events="none"></g>
+        <g id="pointers" aria-hidden="true"></g>
+      </svg>
+      <figcaption>
+        <button id="fFocus" type="button" aria-pressed="false">只看第 1、13 份</button>
+        <button id="fSolo" type="button" aria-pressed="false">只看第 1 份</button>
+      </figcaption>
+    </figure>
+    <section class="fControls">
+      <div class="fIntro">
+        <h1 class="lead">正十二边形的无穷种十六等分</h1>
+        <p class="intro">每个颜色是一份。固定 16 个等距变换，改变局部的切法，就能得到彼此不全等的原型。</p>
+      </div>
+      <div class="modes" role="group" aria-label="变化方式">
+        <button type="button" id="oneCut" aria-pressed="true">三角形</button>
+        <button type="button" id="manyCuts" aria-pressed="false">指定直径</button>
+        <button type="button" id="cubeCut" aria-pressed="false">距离</button>
+        <button type="button" id="stampCut" aria-pressed="false">画图案</button>
+      </div>
+      <div id="oneTools">
+        <div class="fRead"><label for="scale">边长比例 <i>t</i></label><output id="sValue" for="scale">0.40</output></div>
+        <input id="scale" type="range" min="1" max="50" step="1" value="40">
+        <div class="fTicks" aria-hidden="true"><span>0.01</span><span>0.50</span></div>
+        <div class="fRead measure"><span>最小连通块直径</span><output id="diameter" for="scale"></output></div>
+      </div>
+      <form id="manyTools" hidden>
+        <label for="sizes">小连通块直径，用逗号或空格分隔</label>
+        <div class="fEntry"><input id="sizes" type="text" autocorrect="off" spellcheck="false" value="0.015, 0.032, 0.048" aria-describedby="hint errors"><button type="submit">应用</button></div>
+        <p id="hint">0 &lt; 直径 &lt; (2 − √3) / (2√6) ≈ 0.0546949。空集填 {}。</p>
+        <p id="errors" role="alert"></p>
+      </form>
+      <section id="stampTools" hidden aria-label="编辑九乘九图案">
+        <div class="stampBox">
+          <div id="pixels" role="group" aria-label="九乘九图案。用方向键移动，按空格切换"></div>
+          <div class="stampSide">
+            <p>点击或拖动画格子，在 B 处看原图，在 A 处看配对的切口。</p>
+            <div class="stampActions">
+              <button type="button" id="heart">心形</button><button type="button" id="ring">方环</button>
+              <button type="button" id="dotGrid">对角</button><button type="button" id="clearInk">清空</button>
+            </div>
+            <div class="stampActions">
+              <button type="button" id="twinView" aria-pressed="false">看镜像对</button><button type="button" id="saveInk">导出图案</button>
+            </div>
+            <output id="paintCount"></output>
+          </div>
+        </div>
+      </section>
+      <section id="cubeTools" hidden aria-label="独立调节两个参数">
+        <div class="comparison"><button id="freeAlign" type="button" aria-pressed="true">最佳对齐</button>
+          <button id="fixedAlign" type="button" aria-pressed="false">固定坐标</button></div>
+        <div class="cubeRow"><label for="outerScale"><span id="labU">标记 1</span> <i>u</i>₁ / ε</label><input id="outerScale" type="range" min="0" max="100" value="80"><output id="outerValue" for="outerScale"></output></div>
+        <div class="cubeRow"><label for="innerScale"><span id="labV">标记 2</span> <i>u</i>₂ / ε</label><input id="innerScale" type="range" min="0" max="100" value="30"><output id="innerValue" for="innerScale"></output></div>
+        <div class="refRow"><span id="refPoint"></span><button id="refHere" type="button">用当前值作参照</button></div>
+        <div class="cubeDistance"><span id="distanceKind">最小 Hausdorff 距离</span><output for="innerScale outerScale" id="refDistance"></output></div>
+      </section>
+      <div class="zoomGrid">
+        <figure><svg id="zoomA" role="img" aria-label="A 处放大图" viewBox="-0.06 -0.05 0.12 0.10"></svg>
+          <figcaption><b>A</b><span class="swatch s1"></span><span id="aLab">第 1 份移出</span></figcaption></figure>
+        <figure><svg id="zoomB" role="img" aria-label="B 处放大图" viewBox="-0.06 -0.05 0.12 0.10"></svg>
+          <figcaption><b>B</b><span class="swatch s13"></span><span id="bLab">第 13 份移出</span></figcaption></figure>
+      </div>
+      <p id="fNote" aria-live="polite"></p>
+    </section>
+  </div>
+  <section class="foldout" aria-label="连续族的数学说明">
+    <details open><summary>为什么所有颜色始终全等</summary>
+      <div class="detail-body">
+        <p>从固定的十六等分起步。把第 1 份里靠近 A 的一块，沿过圆心、与横轴成 105° 的直线反射到 B 附近。把这个改过的原型放到原来的 16 个位置。每一处新放入的图形都恰好填上另一份刚切出的区域。</p>
+        <p>每一对都在交换同样大小的图形。八对颜色的编号如下。</p>
+        <div class="partners" id="pairList"></div>
+        <p>切掉两个相似三角形之间的带状区域也能做同样的交换。按直径从小到大排列，最小的直径对应一个实心等边三角形，其余直径对应梯形带。“指定直径”模式下，每条带的内边长取当前直径和前一个直径的平均值，外边长取当前直径。这样各块之间都有正间隙。</p>
+      </div>
+    </details>
+    <details><summary>为什么不同参数的原型不全等</summary>
+      <div class="detail-body">
+        <p>外接圆半径取 1。用于切割的等边三角形边长为 L = (2 − √3) / √6。以顶点 C 为中心，缩小至边长 tL。对每个实数 0 &lt; t ≤ 1/2，反射后的小三角形都与原型的其余部分分离，形成直径为 tL 的最小连通块。等距变换保持连通性和直径，所以不同的 t 不可能给出全等的原型。</p>
+        <p>指定多个直径时，每一条带的直径正好是它的外边长。给定 (0, L/2) 内任意 m 个不同实数，能让每份中小于 L/2 的连通块直径恰好是这些数，每个只出现一次。每份有 10 + m 个连通块，可剖成 17 + 4m 个三角形，内部也恰有 10 + m 个连通分支。</p>
+        <p>这里的直径针对闭集的连通块。三角形模式下，Lean 还单独验证了每一份的内部恰有 11 个连通分支，以及整个原型随参数连续变化。界面只显示有限精度的数，定理对所有满足条件的实数成立。</p>
+        <p class="key">Dissections.dodecagon_continuum<br>Dissections.dodecagon_exact<br>Dissections.dodecagon_every_count<br>Dissections.dodecagon_recoverable</p>
+      </div>
+    </details>
+    <details><summary>自己画的图案为什么也能放进去</summary>
+      <div class="detail-body">
+        <p>第 1 份里有一个半径为 L/12 的固定圆盘。无论放入什么多边形图案，都可以让第 1 份和这个闭圆盘的交集恰好是原图。图案可以有孔，能由很多块构成，也可以留空。其他 15 份中的对应圆盘会一起旋转或翻面。</p>
+        <p>八个放置保持小三角形的两个底角顺序，另外八个会对调。给图案加一个镜像副本便消除了这个差异。“看镜像对”能同时看到两个副本。整个原型有三个由距离唯一决定的定位点，所以即使任意平移、旋转或翻面，不同的图案仍对应不全等的原型。</p>
+        <p>画板把一个边长为 1/80 的正方形分为 9 × 9 格。改变一格，原型的一对切口和一对移入的图形都变了，共改变 4 格的面积。这个四倍关系对任意两个允许的图案都成立。点击“导出图案”可保存文本，随后用 <span class="key">python3 tools/pattern.py --mask pattern.txt</span> 生成并检查确切的三角形坐标。</p>
+        <p class="key">Dissections.dodecagon_window<br>Dissections.dodecagon_arbitrary_pattern</p>
+      </div>
+    </details>
+    <details><summary>为什么最佳对齐也不能缩短距离</summary>
+      <div class="detail-body">
+        <p>Hausdorff 距离是让两组图形中的每个点都能在另一组中找到对应点所需的最小容差。这里允许先对整份作任意平移、旋转或镜像，再取距离的最小值。</p>
+        <p>在 B 处的小圆盘内放两枚菱形，滑杆控制两枚菱形的半径。放大图分别以两枚菱形为中心，各自使用固定的放大倍率。虚线是参照值对应的轮廓。滑杆单位 ε = 1/294912，半径分别为 ε + u₁ 和 4ε + u₂。</p>
+        <p>每个标记四周都有足够大的空隙。两份若能贴得比 ε 更近，各菱形只能和同一编号的菱形相配。比较每枚菱形的两个最远端点，所得下界等于半径的改变量。原坐标系下，菱形和切口的位移恰好能满足这个界限。</p>
+        <p>此法适用于任意维数 n，取 ε = 1 / (32768(n + 1)²)。给定 n 点度量空间，按相同比例缩放每个点到全体点的距离向量。在所有刚体变换中取最小值，仍精确恢复原来的每一对距离乘同一个比例。</p>
+        <p class="key">Dissections.dodecagon_shape_cubes<br>Dissections.dodecagon_shape_metric</p>
+      </div>
+    </details>
+    <details><summary>固定坐标下如何用更少的三角形表示距离</summary>
+      <div class="detail-body">
+        <p>取 ε = L/16 ≈ 0.006837。滑杆表示各参数除以 ε 后的数值。外层带的内外边长分别为 4ε 和 5ε + u₁，内层三角形的边长为 ε + u₂。两层分别形成连通块，大小范围互不重叠。</p>
+        <p>对比两个原型，先固定坐标系。Hausdorff 距离是使两者每一点都能在对方找到相距至多这个数的点所需的最小半径。它正好等于两个参数改变量绝对值中的较大者。点“用当前值作参照”，再拖动任一滑杆试试。</p>
+        <p>上界来自切口端点的位移。要看下界，选改变量较大的那层，看较长外边的一个端点到反射后顶点的距离。它比另一原型同一层的任何点都至少远了这个改变量。其他层与这一点至少相距 ε。</p>
+        <p>任意正整数 n 都能用同样的方法实现 n 维参数立方体，边长为 L/(8n)。给任意有限度量空间的每个点列出它到所有点的距离，再整体缩放进立方体，就能用一组互不全等的原型按比例复现所有两两距离。</p>
+        <p class="key">Dissections.dodecagon_isometric_cubes<br>Dissections.dodecagon_finite_metric</p>
+      </div>
+    </details>
+    <details><summary>精确作图方法</summary>
+      <div class="detail-body">
+        <p>使用“正十二边形”页的第 1 份原型。四元组 (a, b, c, d) 表示点 ((a+b√3)/24, (c+d√3)/24)。</p>
+        <p class="key">C = (−6, −6, −18, 18)<br>B₀ = (−12, −4, 0, 8)<br>D = (6, −14, −6, 10)</p>
+        <p>设 T(t) 为 C、C + t(B₀ − C)、C + t(D − C) 三点的闭凸包。单个模式切出 T(t)。多个模式先切出最小的三角形，再按上面给出的边长切出梯形带。保留所有接缝的边界。把切下的图形关于 105° 轴反射，再应用正十二边形固定构造的 16 个等距变换。</p>
+        <p>工程中的 <span class="key">tools/family.py</span> 可以为有理数边长比例生成精确样例。</p>
+      </div>
+    </details>
+  </section>
+</section>

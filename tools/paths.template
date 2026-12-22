@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>共用顶点 · 路径连通的全等分割</title>
+<style>
+:root{--page:#faf9f5;--ink:#173638;--dim:#536969;--rule:#d5ded9;--soft:#e8eee9;--box:#fffefa;--teal:#105e5b;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{background:var(--page);margin:0;color:var(--ink);font:15px/1.66 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,figure,dl,dd,p{margin:0}a{color:var(--teal);text-underline-offset:4px}
+button,input{font:inherit;accent-color:var(--teal);color:inherit}
+button{background:none;border:1px solid var(--rule);cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center;border-radius:8px;min-height:39px;padding:7px 14px;line-height:1.4}
+button:hover:enabled{background:#eef1ec}
+button:disabled{cursor:default;opacity:.46}
+:focus-visible{outline:3px solid #147d83;outline-offset:3px}button svg,.back svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:1365px;margin:auto;padding:0 clamp(20px,4.6vw,72px)}
+.bar,nav,.back,.tools,.buttons,footer,.row,.options,dl{display:flex;align-items:center}
+.bar{min-height:81px;border-bottom:1px solid var(--rule);justify-content:space-between;gap:10px}
+.back{gap:9px;font-size:16px;letter-spacing:.03em;font-weight:600;text-decoration:none}
+nav{gap:3px;background:var(--soft);border-radius:11px;padding:4px}nav button{border:0;padding:7px 15px;color:var(--dim);font-size:14px;min-height:33px}
+nav button[aria-pressed=true]{background:var(--box);box-shadow:0 1px 3px #2d3a331a;color:var(--ink);font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(338px,.98fr);align-items:center;column-gap:clamp(30px,4.8vw,76px);padding:36px 0}
+figure{grid-row:1/3;min-width:0}
+#board{display:block;width:100%;max-width:min(730px,76vh);margin:auto;touch-action:manipulation;overflow:hidden;cursor:crosshair}
+#outer,#mesh,#marks,#route,#actor,#trail{pointer-events:none}
+#outer{fill:none;stroke:#17363891;stroke-width:1;vector-effect:non-scaling-stroke}
+#mesh{fill:none;stroke:#132d30aa;stroke-width:.68;vector-effect:non-scaling-stroke}
+#actor{stroke:var(--page);stroke-width:.0015}
+#trail{fill:none;stroke:#172c30;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#route{fill:none;stroke:#ffe16a;stroke-width:2.65;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#board .flag{fill:#ffdb58;stroke:#112f34;stroke-width:1.25}
+#board text{font:bold 11px var(--mono);fill:#112f34;text-anchor:middle;dominant-baseline:central}
+.tools,.buttons,.options{flex-wrap:wrap;gap:9px}
+.tools{margin-top:10px;justify-content:center;gap:12px}
+.tools button{min-height:32px;padding:6px 9px;font-size:13px}
+.tools input{width:106px;cursor:pointer}
+.options{justify-content:center;gap:17px;font-size:13px;color:var(--dim);margin-top:11px}
+label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+input[type=checkbox]{width:15px;height:15px;margin:0}
+.intro{align-self:end}
+.tag{font:600 12px/1.4 var(--mono);letter-spacing:.13em;color:var(--teal);margin-bottom:9px}
+h1{font-size:clamp(25px,2.36vw,36px);font-weight:620;letter-spacing:.015em;line-height:1.34}
+.intro p{max-width:30em;margin:12px 0 0;font-size:15px;color:var(--dim)}
+.panel{align-self:start}
+dl{margin:22px 0 20px;padding:14px 0;justify-content:space-between;border-block:1px solid var(--rule);gap:6px}
+dt{font-size:13px;color:var(--dim)}dd{font:520 26px/1.25 var(--mono);padding:4px 0 0}
+.row{gap:12px;justify-content:space-between;margin-bottom:9px;font-size:14px}strong{font-weight:600}
+#full{font-size:13px;min-height:30px;padding:5px 11px}
+#full[aria-pressed=true]{color:var(--teal);background:var(--soft);border-color:#b8cfc5}
+#swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin:0 0 19px}
+#swatches.four{grid-template-columns:repeat(4,1fr)}
+#swatches button{background:var(--c);color:var(--fg);border:0;min-height:35px;padding:7px 1px;border-radius:6px;font:600 13px/1 var(--mono)}
+#swatches button:hover{filter:brightness(.93)}
+#swatches button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.buttons button{flex:1;white-space:nowrap;font-size:14px;padding:10px 8px;min-height:42px}
+.buttons .primary{background:var(--teal);color:white;border-color:var(--teal)}
+.buttons .primary:hover{background:#0b524f}
+#status{display:block;margin-top:13px;font-size:14px;color:var(--dim);min-height:3.32em}
+#status[data-active=true]{color:#144b48}
+.row2{display:flex;gap:12px;justify-content:space-between;align-items:center;margin-top:5px}
+.row2 a,.row2 button{font-size:13px}
+.row2 button{padding:5px 0;min-height:31px;border:0;text-decoration:underline;text-underline-offset:4px;color:var(--teal)}
+footer{justify-content:space-between;gap:12px;flex-wrap:wrap;padding:21px 0 26px;border-top:1px solid var(--rule);font-size:13px;color:var(--dim)}
+footer code{font:12px/1.4 var(--mono);color:var(--teal);overflow-wrap:anywhere}
+@media(max-width:980px){.wrap{padding:0 24px}main{column-gap:26px;grid-template-columns:minmax(0,1.15fr) minmax(320px,1fr)}.buttons{gap:7px}.buttons button{padding:9px 7px;font-size:13px}.buttons button svg{width:15px}.tools{gap:7px}.options{gap:10px}}
+@media(max-width:774px){.wrap{padding:0 17px}.bar{min-height:66px}.back{font-size:14px;gap:5px}nav button{font-size:13px;padding:6px 12px}
+main{display:flex;flex-direction:column;align-items:stretch;padding:20px 0 23px;gap:0}.intro{order:1;align-self:stretch;text-align:center}.tag{font-size:11px;margin-bottom:6px}h1{font-size:25px}.intro p{font-size:14px;margin:6px auto 10px}.panel{display:contents}figure{order:2}#board{max-width:min(510px,56vh)}
+.tools{margin-top:1px}.tools input{width:88px}.options{margin-top:10px;gap:16px}.buttons{order:3;margin-top:16px}.row{order:5;margin:8px 0 8px}#swatches{order:6;margin:0;gap:7px}dl{order:7;margin:19px 0 12px;padding:13px 0 0;border-bottom:none}dt{font-size:12px}dd{font-size:23px}#status{order:4;margin:9px 0 0;font-size:13px;min-height:3.32em}.row2{order:8;margin-top:0}footer{justify-content:center;gap:5px;font-size:12px;padding:18px 0}}
+@media(max-width:430px){nav button{padding:6px 8px;font-size:13px}.back{gap:4px;font-size:13px}.wrap{padding:0 14px}}
+@media(max-width:369px){.back{font-size:13px}nav button{padding:6px 5px;font-size:12px}.buttons button{font-size:12px;gap:4px}.options{gap:9px}#swatches{gap:5px}.tools{gap:4px}.tools input{width:72px}.tools button{padding:5px 6px}.row2{gap:7px}.row2 button,.row2 a{font-size:12px}}
+@media print{.tools,.bar,.options,.buttons,.row,.row2,#swatches,#status{display:none}#board{max-width:530px}main{display:block}.intro{text-align:center}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="bar">
+<a class="back" href="demo.html"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3M10 3l-7 7 7 7"/></svg>全等分割</a>
+<nav aria-label="选择多边形"><button data-n="5">正五边形</button><button data-n="10">正十边形</button><button data-n="12">正十二边形</button></nav>
+</header>
+<main>
+<figure>
+<svg id="board" viewBox="-1.06 -1.06 2.12 2.12" role="img" aria-labelledby="caption">
+<title id="caption">路径连通的正多边形全等分割</title>
+<g id="parts"></g><path id="outer"/><path id="mesh"/><g id="tips"></g><path id="actor"/><path id="trail"/><path id="route"/><g id="marks"></g>
+</svg>
+<figcaption>
+<div class="tools"><button id="minus" aria-label="缩小">−</button><input id="zoom" type="range" min="1" max="8" step=".1" value="1" aria-label="放大倍数"><button id="plus" aria-label="放大">＋</button><button id="fit">复位视图</button></div>
+<div class="options">
+<label><input id="net" type="checkbox">三角剖分</label>
+<label><input id="pin" type="checkbox">共用顶点</label>
+<label><input id="separate" type="checkbox">分块着色</label>
+</div>
+</figcaption>
+</figure>
+<section class="intro">
+<div class="tag" id="tag"></div>
+<h1 id="headline"></h1>
+<p id="explain"></p>
+</section>
+<section class="panel">
+<dl>
+<div><dt>每份三角形</dt><dd id="faces"></dd></div>
+<div><dt>闭集连通块</dt><dd>1</dd></div>
+<div><dt>内部连通块</dt><dd id="components"></dd></div>
+</dl>
+<div class="row"><strong id="label">选择一份</strong><button id="full" aria-pressed="true">显示全部</button></div>
+<div id="swatches" aria-label="各全等部分"></div>
+<div class="buttons">
+<button id="example" class="primary"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="15" r="2"/><circle cx="16" cy="5" r="2"/><path d="M6 15h8L6 5h8"/></svg>示例路径</button>
+<button id="move"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7a7 7 0 1 1 0 7M4 2v5h5"/></svg><span id="movetext">全等变换</span></button>
+<button id="clear">清除路径</button>
+</div>
+<output id="status" aria-live="polite"></output>
+<div class="row2"><a id="source" href="Dissections/PentagonExtra.lean">查看 Lean 定理</a><button id="save">下载坐标证书 ↓</button></div>
+</section>
+</main>
+<footer><span>由整数坐标绘制，屏幕显示经过取整。</span><code id="theorem"></code></footer>
+</div>
+<script type="application/json" id="cases">__CASES__</script>
+<script>
+__PLAYER__
+</script>
+</body>
+</html>
