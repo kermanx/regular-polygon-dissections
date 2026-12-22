@@ -3,12 +3,14 @@
 Optional dependencies: matplotlib (embedded fonts and formulas), reportlab
 and, for --posters only, PyMuPDF. This script does not run during proof replay.
 """
+from calendar import timegm
 from functools import lru_cache
 import csv
 from fractions import Fraction as Q
 from math import sqrt, dist
 from pathlib import Path
 import json
+import os
 import sys
 
 import matplotlib
@@ -567,9 +569,12 @@ def verification():
 
 def render():
     global c
+    # Keep the PDF reproducible, including its release date.
+    os.environ.setdefault('SOURCE_DATE_EPOCH', str(timegm((2026, 12, 22, 0, 0, 0))))
     c = canvas.Canvas(str(ROOT/'note.pdf'), pagesize=(W, H), pageCompression=1, invariant=1, lang='en')
     c.setTitle('Regular polygons in congruent parts')
     c.setAuthor('kermanx')
+    c.setCreator('tools/report.py')
     c.setSubject('Path-connected dissections and dodecagon families in Lean 4')
     for f in [cover, paths, placements, exchange, counts, metric, verification]:
         f()
