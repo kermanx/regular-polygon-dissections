@@ -1,0 +1,15 @@
+def DistanceExample.entries : Fin 4 → Fin 4 → ℕ :=
+![![0, 1, 2, 1], ![1, 0, 1, 2], ![2, 1, 0, 1], ![1, 2, 1, 0]]
+def DistanceExample.input : Fin 4 → Fin 4 → ℝ :=
+fun i j => ↑(entries i j) / 1
+def DistanceExample.factor : ℝ :=
+1 / 1638400
+DistanceExample.verified :
+  0 < factor ∧
+    (∀ (i : Fin 4),
+        Polygonal (prototype i) ∧ Tiling (fun a => ⇑(Dodecagon.place a) '' prototype i) (regularPolygon 12)) ∧
+      ∀ (i j : Fin 4),
+        hausdorffDist (prototype i) (prototype j) = factor * input i j ∧
+          IsLeast (range fun f => hausdorffDist (⇑f '' prototype i) (prototype j)) (factor * input i j) ∧
+            ∀ (f : Plane ≃ᵢ Plane), ⇑f '' prototype i = prototype j → i = j ∧ ∀ (p : Plane), f p = p
+'DistanceExample.verified' depends on axioms: [propext, Classical.choice, Quot.sound]

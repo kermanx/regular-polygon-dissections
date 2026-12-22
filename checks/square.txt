@@ -1,0 +1,20 @@
+4 points. All distances are multiplied by (1/64) * L.
+Point 1. 12 sides, 16 copies, 33 triangles per copy, 14 closed components, 14 interior components. Checked 528 triangles, 139128 pairs, exact area and 2592 directed edges.
+Point 2. 12 sides, 16 copies, 33 triangles per copy, 14 closed components, 14 interior components. Checked 528 triangles, 139128 pairs, exact area and 2592 directed edges.
+Point 3. 12 sides, 16 copies, 33 triangles per copy, 14 closed components, 14 interior components. Checked 528 triangles, 139128 pairs, exact area and 2592 directed edges.
+Point 4. 12 sides, 16 copies, 33 triangles per copy, 14 closed components, 14 interior components. Checked 528 triangles, 139128 pairs, exact area and 2592 directed edges.
+Fixed frame. Exact Hausdorff distances in units of L
+0, 1/64, 1/32, 1/64
+1/64, 0, 1/64, 1/32
+1/32, 1/64, 0, 1/64
+1/64, 1/32, 1/64, 0
+4 points. All distances are multiplied by (1/1638400) * circumradius.
+Point 1. 12 sides, 16 copies, 132 triangles per copy, 18 closed components, 18 interior components. Checked 2112 triangles, 2229216 pairs, exact area and 12000 directed edges.
+Point 2. 12 sides, 16 copies, 132 triangles per copy, 18 closed components, 18 interior components. Checked 2112 triangles, 2229216 pairs, exact area and 12000 directed edges.
+Point 3. 12 sides, 16 copies, 132 triangles per copy, 18 closed components, 18 interior components. Checked 2112 triangles, 2229216 pairs, exact area and 12000 directed edges.
+Point 4. 12 sides, 16 copies, 132 triangles per copy, 18 closed components, 18 interior components. Checked 2112 triangles, 2229216 pairs, exact area and 12000 directed edges.
+Minimum over all Euclidean motions. Exact Hausdorff distances in units of circumradius
+0, 1/1638400, 1/819200, 1/1638400
+1/1638400, 0, 1/1638400, 1/819200
+1/819200, 1/1638400, 0, 1/1638400
+1/1638400, 1/819200, 1/1638400, 0
