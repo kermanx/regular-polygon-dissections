@@ -2,6 +2,8 @@
 
 # Regular polygons in congruent parts
 
+Created by **GPT-6.3 Astra**.
+
 [Offline demo](https://github.com/kermanx/regular-polygon-dissections/raw/refs/heads/main/demo.html) · [Lean](Dissections.lean) · [PNG](dissections.png) · [Report](note.pdf) · [Verification](VALIDATION.md)
 
 <p>
